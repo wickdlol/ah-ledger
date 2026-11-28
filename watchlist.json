@@ -100,6 +100,30 @@
       "vendor": false
     },
     {
+      "id": 250067,
+      "name": "Bat Hachee",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 249870,
+      "name": "Sage's Tea",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250068,
+      "name": "Savory Turtle Stew",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
       "id": 8845,
       "name": "Ghost Mushroom",
       "role": "reagent",
@@ -291,11 +315,15 @@
       "role": "reagent",
       "used_in": [
         "Bear Bruscitti",
-        "Swiftstrike Steak"
+        "Swiftstrike Steak",
+        "Bat Hachee",
+        "Savory Turtle Stew"
       ],
       "qty": {
         "Bear Bruscitti": 3,
-        "Swiftstrike Steak": 2
+        "Swiftstrike Steak": 2,
+        "Bat Hachee": 2,
+        "Savory Turtle Stew": 3
       },
       "vendor": true,
       "vendor_price": 160,
@@ -387,6 +415,45 @@
       "vendor_stack": 1,
       "vendor_stack_price": 80,
       "vendor_stock": 5
+    },
+    {
+      "id": 12223,
+      "name": "Meaty Bat Wing",
+      "role": "reagent",
+      "used_in": [
+        "Bat Hachee"
+      ],
+      "qty": {
+        "Bat Hachee": 3
+      },
+      "vendor": false
+    },
+    {
+      "id": 8766,
+      "name": "Morning Glory Dew",
+      "role": "reagent",
+      "used_in": [
+        "Sage's Tea"
+      ],
+      "qty": {
+        "Sage's Tea": 1
+      },
+      "vendor": true,
+      "vendor_price": 4000,
+      "vendor_stack": 1,
+      "vendor_stack_price": 4000
+    },
+    {
+      "id": 3712,
+      "name": "Turtle Meat",
+      "role": "reagent",
+      "used_in": [
+        "Savory Turtle Stew"
+      ],
+      "qty": {
+        "Savory Turtle Stew": 3
+      },
+      "vendor": false
     },
     {
       "id": 13422,
@@ -589,8 +656,12 @@
       "id": 13465,
       "name": "Mountain Silversage",
       "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "used_in": [
+        "Sage's Tea"
+      ],
+      "qty": {
+        "Sage's Tea": 2
+      },
       "vendor": false,
       "herbalism_skill": 280
     },
@@ -647,30 +718,6 @@
       "qty": {},
       "vendor": false,
       "herbalism_skill": 300
-    },
-    {
-      "id": 250067,
-      "name": "Bat Hachee",
-      "role": "tracked",
-      "used_in": [],
-      "qty": {},
-      "vendor": false
-    },
-    {
-      "id": 249870,
-      "name": "Sage's Tea",
-      "role": "tracked",
-      "used_in": [],
-      "qty": {},
-      "vendor": false
-    },
-    {
-      "id": 250068,
-      "name": "Savory Turtle Stew",
-      "role": "tracked",
-      "used_in": [],
-      "qty": {},
-      "vendor": false
     }
   ],
   "recipes": {
@@ -883,6 +930,60 @@
       "profession": "cooking",
       "cast_time_seconds": 3,
       "cast_time_source": "https://wow-forever.gg/db/spells/18238-spotted-yellowtail/"
+    },
+    "Bat Hachee": {
+      "id": 250067,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 12223,
+          "name": "Meaty Bat Wing",
+          "qty": 3
+        },
+        {
+          "id": 3713,
+          "name": "Soothing Spices",
+          "qty": 2
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Sage's Tea": {
+      "id": 249870,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8766,
+          "name": "Morning Glory Dew",
+          "qty": 1
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "qty": 2
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Savory Turtle Stew": {
+      "id": 250068,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 3712,
+          "name": "Turtle Meat",
+          "qty": 3
+        },
+        {
+          "id": 3713,
+          "name": "Soothing Spices",
+          "qty": 3
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
     }
   }
 }

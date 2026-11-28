@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+last-tooltip.json
+run.json
+alerts.json

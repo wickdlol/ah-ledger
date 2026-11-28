@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AH Ledger — Forever US PvP Horde</title>
+  <meta name="description" content="WoW Forever US PvP Horde auction house ledger: craft margins, gold per hour, buy-or-wait, and herb farm value.">
+  <style>
+    :root {
+      --bg: #100f0c;
+      --bg-2: #17150f;
+      --ink: #efe6d4;
+      --muted: #9b907a;
+      --line: #2c281f;
+      --card: #1c1a14;
+      --gold: #e6c15a;
+      --gold-dim: #b8923a;
+      --good: #7dcf86;
+      --bad: #e07a72;
+      --chip: #262218;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: none;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 "Segoe UI", "Helvetica Neue", ui-sans-serif, sans-serif;
+    }
+    body { min-height: 100vh; }
+    a { color: var(--gold); }
+    .page {
+      width: 100%;
+      max-width: none;
+      padding: 28px 28px 80px;
+    }
+    header.hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px 32px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 20px;
+      margin-bottom: 22px;
+    }
+    .brand h1 {
+      font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+      font-weight: 600;
+      font-size: 2.1rem;
+      letter-spacing: 0.01em;
+      margin: 0 0 4px;
+    }
+    .brand h1 span { color: var(--gold); }
+    .brand .sub { color: var(--muted); margin: 0; max-width: 52rem; }
+    .updated {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--gold);
+      padding: 12px 16px;
+      min-width: 16rem;
+    }
+    .updated .k {
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.68rem;
+      color: var(--gold-dim);
+      margin-bottom: 4px;
+    }
+    .updated .v {
+      font-family: Palatino, "Palatino Linotype", Georgia, serif;
+      font-size: 1.25rem;
+      color: var(--gold);
+    }
+    .updated .s { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .tabs, .sorts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0 0 18px;
+    }
+    .tabs button, .sorts button {
+      background: var(--chip);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 16px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .tabs button[aria-selected="true"], .sorts button[aria-selected="true"] {
+      background: var(--gold);
+      color: #1a1406;
+      border-color: var(--gold);
+    }
+    .callout, .card, section.block {
+      width: 100%;
+      max-width: none;
+    }
+    .callout {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 0 0 18px;
+    }
+    .callout strong { color: var(--gold); display: block; margin-bottom: 4px; }
+    .callout p { margin: 0; color: var(--ink); }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 22px; }
+    .toc a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--line); }
+    .toc a:hover { color: var(--gold); }
+    h2 {
+      font-family: Palatino, "Palatino Linotype", Georgia, serif;
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin: 28px 0 8px;
+    }
+    .caption { color: var(--muted); margin: 0 0 12px; max-width: none; }
+    .note { color: var(--muted); margin: 10px 0 0; }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: visible; }
+    table {
+      width: 100% !important;
+      max-width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin: 0 0 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      min-width: 0;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr:hover td { background: rgba(230, 193, 90, 0.05); }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .buy { color: var(--good); font-weight: 650; }
+    select {
+      background: var(--chip);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      max-width: 100%;
+      margin: 0 0 14px;
+    }
+    .chart-card {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 8px 8px;
+      margin: 0 0 16px;
+    }
+    .chart-card svg { width: 100%; max-width: 100%; height: auto; display: block; }
+    .legend { display: flex; gap: 16px; color: var(--muted); font-size: 0.85rem; padding: 8px 12px 4px; }
+    .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+    footer { color: var(--muted); margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.88rem; }
+    @media (max-width: 420px) {
+      .page { padding: 16px 12px 48px; }
+      .table-wrap { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="brand">
+        <h1>AH <span>Ledger</span></h1>
+        <p class="sub">forever us pvp horde prices, craft margins after the 5% ah cut, gold per hour, buy-or-wait signals, and herbs ranked by farm value. cooking uses masterchef 5/5 expected yield.</p>
+      </div>
+      <div class="updated" id="updated"></div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button type="button" id="tab-crafting" role="tab" aria-selected="true">crafting</button>
+      <button type="button" id="tab-herbs" role="tab" aria-selected="false">herbs</button>
+    </div>
+
+    <div id="view-crafting">
+      <nav class="toc" id="toc"></nav>
+      <div id="craft-callouts"></div>
+
+      <section class="block" id="gold-hour">
+        <h2>gold/hour</h2>
+        <p class="caption">batches of 100 plus 2 minutes overhead. cooking includes masterchef 5/5. every profit number is after the 5% ah cut: sale revenue is 0.95 × min buyout × expected yield, and mats stay at full min buyout. g/hr = batch profit ÷ batch time. losing crafts show a negative rate. blank cells mean the item wasn't listed this snapshot, or the recipe has a cooldown so it isn't scored as a 100-craft batch.</p>
+        <div class="table-wrap" id="gold-table"></div>
+        <p class="note" id="arcanite-note"></p>
+      </section>
+
+      <section class="block" id="buy-or-wait">
+        <h2>buy or wait</h2>
+        <p class="caption">max buy is the highest whole-copper price that keeps every currently profitable recipe using this reagent at break-even or better, with other mats at current min buyout, sale revenue after the 5% ah cut, and masterchef 1.5 yield on food. target leaves at least a 10% margin on those crafts (profit ÷ revenue). BUY means the current min buyout is at least 15% below its 24h median (7d once that history exists) and at or under the target. GOOD means it is at or under the target. WAIT otherwise. if the ah price is higher than the vendor list price, the signal is buy from vendor. history signals are marked low confidence until there are at least 24h of rows. max buy and target stay blank when no currently profitable recipe uses the reagent, or a price is missing.</p>
+        <div id="buy-callout"></div>
+        <div class="table-wrap" id="buy-table"></div>
+        <h2 id="buy-history">vs recent prices</h2>
+        <p class="caption">24h median is the median of stored min buyouts in that window, with the snapshot count beside it. a 7d median will show up here once the pull has a week of rows.</p>
+        <div class="table-wrap" id="buy-history-table"></div>
+      </section>
+
+      <section class="block" id="alchemy">
+        <h2>alchemy</h2>
+        <p class="caption">reagent cost uses each mat's min buyout (full price, no cut). margin is after the 5% ah cut: 0.95 × min buyout − reagent cost. alchemy is unchanged by masterchef.</p>
+        <div class="table-wrap" id="alchemy-table"></div>
+      </section>
+
+      <section class="block" id="cooking">
+        <h2>cooking (masterchef 5/5)</h2>
+        <p class="caption">expected yield is base makes plus a 50% chance of +1 extra item (1.5 per craft). that's the forever client tooltip ('create an extra result'), treated here as +1, not a random stack. margin per craft = 0.95 × min buyout × expected yield − reagent cost (after the 5% ah cut). margin per item is that divided by expected yield. mats stay at full min buyout.</p>
+        <div class="table-wrap" id="cooking-table"></div>
+      </section>
+
+      <section class="block" id="crafted">
+        <h2>crafted</h2>
+        <p class="caption">today high and today low are the max and min min-buyout on this paris calendar day, with the time of that snapshot. they only come from our snapshots, about every 20 to 45 minutes, so short spikes between snapshots can be missed.</p>
+        <div class="table-wrap" id="crafted-table"></div>
+      </section>
+
+      <section class="block" id="reagents">
+        <h2>reagents</h2>
+        <p class="caption">vendor items are still tracked on the ah, since they do list. cost uses the ah min buyout, not the vendor tag. today high and today low use the same snapshot rules as the crafted table.</p>
+        <div class="table-wrap" id="reagent-table"></div>
+      </section>
+
+      <section class="block" id="tracked">
+        <h2>tracked</h2>
+        <p class="caption">standalone items on the watchlist that aren't used in the recipes on this page. today high and today low use the same snapshot rules as the other price tables. stonescale eel is a raw fish used in stonescale oil (alchemy), which is not on the watchlist.</p>
+        <div class="table-wrap" id="tracked-table"></div>
+      </section>
+
+      <section class="block" id="price-charts">
+        <h2>price charts</h2>
+        <p class="caption" id="chart-caption">values are min buyout and median in copper, labelled in europe/paris. 24h and 7d changes stay n/a until a full day of history.</p>
+        <label>
+          item
+          <select id="chart-item"></select>
+        </label>
+        <div class="chart-card">
+          <div class="legend"><span><i style="background:#e6c15a"></i>min buyout</span><span><i style="background:#7dcf86"></i>median</span></div>
+          <div id="chart"></div>
+        </div>
+        <h2 id="daily-range">daily high/low</h2>
+        <p class="caption">for each europe/paris calendar day (midnight to midnight), high and low are the max and min min-buyout from our snapshots, deduped by observed time. times are europe/paris. highs and lows only come from our snapshots, about every 20 to 45 minutes, so short spikes between snapshots can be missed. median high and low use the same snapshots. only days with a stored min buyout are shown.</p>
+        <div class="table-wrap" id="range-table"></div>
+      </section>
+    </div>
+
+    <div id="view-herbs" hidden>
+      <div id="herb-callout"></div>
+      <section class="block" id="herbs">
+        <h2>herbs</h2>
+        <p class="caption">farm value is the median, weighted by how well it sells: median × min(1, sales per day / units listed). if daily sales are at least the number listed, the score equals the median. if sales are slower, the median is reduced by that ratio. herbs missing a median, sales figure, or listing have no score and sort last. raw price sorts the same table by current min buyout. 24h and 7d changes stay n/a until a full day of history. highs and lows only come from our snapshots, about every 20 to 45 minutes, so short spikes between snapshots can be missed. skill is the herbalism rank needed to pick the plant, or the lowest node that can yield a bonus herb.</p>
+        <div class="sorts" role="tablist">
+          <button type="button" id="sort-farm" aria-selected="true">farm value</button>
+          <button type="button" id="sort-price" aria-selected="false">raw price</button>
+        </div>
+        <div class="table-wrap" id="herb-table"></div>
+      </section>
+    </div>
+
+    <footer>
+      prices in copper internally, shown as g/s/c. market data from ahledger, forever pvp horde us. this page is rebuilt from the public github repo every 30 minutes. it does not need a login.
+    </footer>
+  </div>
+  <script type="application/json" id="ledger-data">__LEDGER_DATA__</script>
+  <script>
+    const DATA = JSON.parse(document.getElementById("ledger-data").textContent);
+
+    function el(html) {
+      const t = document.createElement("template");
+      t.innerHTML = html.trim();
+      return t.content;
+    }
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+    function cell(value, cls) {
+      const text = value && typeof value === "object" ? (value.text ?? "") : (value ?? "");
+      const tone = value && typeof value === "object" ? (value.tone || "") : (cls || "");
+      const klass = [cls === "num" || (value && value.copper != null) ? "num" : "", tone].filter(Boolean).join(" ");
+      return `<td class="${klass}">${esc(text)}</td>`;
+    }
+    function header(cols, align) {
+      return "<thead><tr>" + cols.map((c, i) =>
+        `<th class="${align && align[i] === "end" ? "num" : ""}">${esc(c)}</th>`
+      ).join("") + "</tr></thead>";
+    }
+    function table(cols, rows, align) {
+      return `<table>${header(cols, align)}<tbody>${rows}</tbody></table>`;
+    }
+
+    function renderUpdated() {
+      const m = DATA.meta;
+      document.getElementById("updated").innerHTML =
+        `<span class="k">last updated</span>` +
+        `<div class="v">${esc(m.latest_observed)}</div>` +
+        `<div class="s">latest market snapshot · generated ${esc(m.generated_at)} · ${esc(m.snapshot_count)} snapshots stored</div>`;
+    }
+
+    function callout(box) {
+      return `<div class="callout"><strong>${esc(box.lead)}</strong><p>${esc(box.body)}</p></div>`;
+    }
+
+    function renderCrafting() {
+      document.getElementById("toc").innerHTML = [
+        ["gold-hour", "gold/hour"],
+        ["buy-or-wait", "buy or wait"],
+        ["buy-history", "vs recent prices"],
+        ["alchemy", "alchemy"],
+        ["cooking", "cooking (masterchef 5/5)"],
+        ["crafted", "crafted"],
+        ["reagents", "reagents"],
+        ["tracked", "tracked"],
+        ["price-charts", "price charts"],
+        ["daily-range", "daily high/low"],
+      ].map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join("");
+
+      document.getElementById("craft-callouts").innerHTML = callout(DATA.callouts.gold);
+      document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
+
+      const goldRows = DATA.gold_hour.map((r) =>
+        `<tr><td>${esc(r.name)}</td>${cell(r.cast, "num")}${cell(r.batch_time, "num")}${cell(r.batch_profit)}${cell(r.gold_per_hour)}</tr>`
+      ).join("");
+      document.getElementById("gold-table").innerHTML = table(
+        ["recipe", "cast time", "batch time", "batch profit", "g/hr"],
+        goldRows,
+        ["start", "end", "end", "end", "end"]
+      );
+      const ar = DATA.arcanite;
+      document.getElementById("arcanite-note").textContent = ar
+        ? `${ar.name.toLowerCase()} is a ${ar.cast} transmute with a 2 day cooldown (${ar.cooldown}), so it has no batch g/hr. profit per cooldown is ${ar.profit.text}, after the 5% ah cut.`
+        : "";
+
+      document.getElementById("buy-table").innerHTML = table(
+        ["reagent", "signal", "current", "listed", "target", "max buy", "vendor"],
+        DATA.buy_signals.map((r) =>
+          `<tr><td>${esc(r.name)}</td><td class="${r.tone}">${esc(r.signal)}</td>${cell(r.current)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
+        ).join(""),
+        ["start", "start", "end", "end", "end", "end", "end"]
+      );
+      document.getElementById("buy-history-table").innerHTML = table(
+        ["reagent", "current", "24h median", "vs 24h", "snapshots"],
+        DATA.buy_history.map((r) =>
+          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${cell(r.median_24h)}${cell(r.vs_24h, "num")}${cell(r.snapshots, "num")}</tr>`
+        ).join(""),
+        ["start", "end", "end", "end", "end"]
+      );
+
+      document.getElementById("alchemy-table").innerHTML = table(
+        ["recipe", "mats", "reagent cost", "min buyout", "margin/craft (after 5%)"],
+        DATA.alchemy.map((r) =>
+          `<tr><td>${esc(r.name)}</td><td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.min_buyout)}${cell(r.margin_craft)}</tr>`
+        ).join(""),
+        ["start", "start", "end", "end", "end"]
+      );
+      document.getElementById("cooking-table").innerHTML = table(
+        ["recipe", "mats", "exp. yield", "reagent cost", "min buyout", "margin/craft (after 5%)", "margin/item (after 5%)"],
+        DATA.cooking.map((r) =>
+          `<tr><td>${esc(r.name)}</td><td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.min_buyout)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
+        ).join(""),
+        ["start", "start", "end", "end", "end", "end", "end"]
+      );
+
+      const priceCols = (vendor) => vendor
+        ? ["item", "min buyout", "median", "today high", "today low", "24h", "7d", "listed", "sales/day", "vendor", "used in", "observed"]
+        : ["item", "min buyout", "median", "today high", "today low", "24h", "7d", "listed", "sales/day", "observed"];
+      const priceAlign = (vendor) => vendor
+        ? ["start","end","end","end","end","end","end","end","end","start","start","end"]
+        : ["start","end","end","end","end","end","end","end","end","end"];
+      function priceRows(list, vendor) {
+        return list.map((r) => {
+          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${cell(r.median)}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${cell(r.change_24h, "num")}${cell(r.change_7d, "num")}${cell(r.listed, "num")}${cell(r.sales, "num")}`;
+          if (vendor) html += `${cell(r.vendor)}${cell(r.used_in)}`;
+          html += `${cell(r.observed, "num")}</tr>`;
+          return html;
+        }).join("");
+      }
+      document.getElementById("crafted-table").innerHTML = table(priceCols(false), priceRows(DATA.crafted, false), priceAlign(false));
+      document.getElementById("reagent-table").innerHTML = table(priceCols(true), priceRows(DATA.reagents, true), priceAlign(true));
+      document.getElementById("tracked-table").innerHTML = table(priceCols(false), priceRows(DATA.tracked, false), priceAlign(false));
+
+      const cap = DATA.meta;
+      document.getElementById("chart-caption").textContent =
+        `${cap.snapshot_count} snapshots so far, from ${cap.first_observed} to ${cap.latest_observed}. 24h and 7d changes stay n/a until a full day of history. values are min buyout and median in gold.`;
+
+      const select = document.getElementById("chart-item");
+      select.innerHTML = DATA.charts.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      const preferred = DATA.charts.find((c) => c.name === "Arcanite Bar") || DATA.charts[0];
+      if (preferred) select.value = String(preferred.id);
+      select.onchange = () => drawChart(Number(select.value));
+      if (preferred) drawChart(preferred.id);
+    }
+
+    function copper(value) {
+      if (value == null) return "";
+      const sign = value < 0 ? "-" : "";
+      const n = Math.abs(Math.round(value));
+      const g = Math.floor(n / 10000);
+      const s = Math.floor((n % 10000) / 100);
+      const c = n % 100;
+      if (g > 0) return `${sign}${g}g ${s}s ${c}c`;
+      if (s > 0) return `${sign}${s}s ${c}c`;
+      return `${sign}${c}c`;
+    }
+
+    function drawChart(itemId) {
+      const item = DATA.charts.find((c) => c.id === itemId);
+      const host = document.getElementById("chart");
+      const rangeHost = document.getElementById("range-table");
+      if (!item) { host.innerHTML = ""; rangeHost.innerHTML = ""; return; }
+      const points = item.points || [];
+      if (!points.length) {
+        host.innerHTML = `<p class="note">no priced snapshots yet for ${esc(item.name)}.</p>`;
+      } else {
+        const w = 1000, h = 340, pL = 78, pR = 16, pT = 16, pB = 48;
+        const ys = [];
+        points.forEach((pt) => {
+          if (pt.minBuyout != null) ys.push(pt.minBuyout);
+          if (pt.median != null) ys.push(pt.median);
+        });
+        const yMin = 0;
+        const yMax = Math.max(1, Math.ceil(Math.max(...ys) * 1.15));
+        const x = (i) => pL + (points.length === 1 ? (w - pL - pR) / 2 : i * (w - pL - pR) / (points.length - 1));
+        const y = (v) => pT + (1 - (v - yMin) / (yMax - yMin)) * (h - pT - pB);
+        const path = (key, color) => {
+          const coords = points.map((pt, i) => pt[key] == null ? null : `${x(i)},${y(pt[key])}`).filter(Boolean);
+          if (coords.length < 2) return "";
+          return `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${coords.join(" ")}"></polyline>` +
+            points.map((pt, i) => pt[key] == null ? "" :
+              `<circle cx="${x(i)}" cy="${y(pt[key])}" r="3.2" fill="${color}"><title>${esc(pt.label)} · ${copper(pt[key])}</title></circle>`
+            ).join("");
+        };
+        const ticks = 5;
+        let grid = "";
+        for (let i = 0; i <= ticks; i++) {
+          const val = yMin + (yMax - yMin) * (i / ticks);
+          const yy = y(val);
+          grid += `<line x1="${pL}" x2="${w - pR}" y1="${yy}" y2="${yy}" stroke="#2c281f"></line>`;
+          grid += `<text x="${pL - 8}" y="${yy + 4}" text-anchor="end" fill="#9b907a" font-size="11">${esc(copper(val))}</text>`;
+        }
+        const labelAt = (i) => {
+          if (points.length <= 6) return true;
+          if (i === 0 || i === points.length - 1) return true;
+          const step = Math.round((points.length - 1) / 5);
+          return step && i % step === 0;
+        };
+        const xlabels = points.map((pt, i) => labelAt(i)
+          ? `<text x="${x(i)}" y="${h - 14}" text-anchor="middle" fill="#9b907a" font-size="11">${esc(pt.label)}</text>`
+          : ""
+        ).join("");
+        host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="price chart for ${esc(item.name)}">${grid}${path("median", "#7dcf86")}${path("minBuyout", "#e6c15a")}${xlabels}</svg>`;
+      }
+      if (!item.days.length) {
+        rangeHost.innerHTML = "";
+        return;
+      }
+      rangeHost.innerHTML = table(
+        ["day", "high", "high at", "low", "low at", "median high", "median low", "snaps"],
+        item.days.map((d) =>
+          `<tr><td>${esc(d.label)}</td>${cell(d.high)}${cell(d.high_at, "num")}${cell(d.low)}${cell(d.low_at, "num")}${cell(d.median_high, "num")}${cell(d.median_low, "num")}${cell(d.snapshots, "num")}</tr>`
+        ).join(""),
+        ["start", "end", "end", "end", "end", "end", "end", "end"]
+      );
+    }
+
+    function renderHerbs(sort) {
+      document.getElementById("herb-callout").innerHTML = callout(DATA.callouts.herbs);
+      const rows = [...DATA.herbs].sort((a, b) => {
+        if (sort === "farm") {
+          if (a.farm_sort == null && b.farm_sort == null) return a.name.localeCompare(b.name);
+          if (a.farm_sort == null) return 1;
+          if (b.farm_sort == null) return -1;
+          return b.farm_sort - a.farm_sort;
+        }
+        if (a.price_sort == null && b.price_sort == null) return a.name.localeCompare(b.name);
+        if (a.price_sort == null) return 1;
+        if (b.price_sort == null) return -1;
+        return b.price_sort - a.price_sort;
+      });
+      document.getElementById("herb-table").innerHTML = table(
+        ["herb", "skill", "farm value", "min buyout", "median", "listed", "sales/day", "today high", "today low", "24h", "7d"],
+        rows.map((r) =>
+          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value)}${cell(r.min_buyout)}${cell(r.median)}${cell(r.listed, "num")}${cell(r.sales, "num")}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${cell(r.change_24h, "num")}${cell(r.change_7d, "num")}</tr>`
+        ).join(""),
+        ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
+      );
+    }
+
+    let herbSort = "farm";
+    function showTab(name) {
+      const crafting = name !== "herbs";
+      document.getElementById("view-crafting").hidden = !crafting;
+      document.getElementById("view-herbs").hidden = crafting;
+      document.getElementById("tab-crafting").setAttribute("aria-selected", crafting ? "true" : "false");
+      document.getElementById("tab-herbs").setAttribute("aria-selected", crafting ? "false" : "true");
+      if (location.hash !== "#" + name) {
+        history.replaceState(null, "", "#" + name);
+      }
+    }
+    document.getElementById("tab-crafting").onclick = () => showTab("crafting");
+    document.getElementById("tab-herbs").onclick = () => { showTab("herbs"); renderHerbs(herbSort); };
+    document.getElementById("sort-farm").onclick = () => {
+      herbSort = "farm";
+      document.getElementById("sort-farm").setAttribute("aria-selected", "true");
+      document.getElementById("sort-price").setAttribute("aria-selected", "false");
+      renderHerbs("farm");
+    };
+    document.getElementById("sort-price").onclick = () => {
+      herbSort = "price";
+      document.getElementById("sort-farm").setAttribute("aria-selected", "false");
+      document.getElementById("sort-price").setAttribute("aria-selected", "true");
+      renderHerbs("price");
+    };
+
+    renderUpdated();
+    renderCrafting();
+    renderHerbs("farm");
+    showTab(location.hash === "#herbs" ? "herbs" : "crafting");
+  </script>
+</body>
+</html>

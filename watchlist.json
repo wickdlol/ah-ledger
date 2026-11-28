@@ -1,0 +1,864 @@
+{
+  "settings": {
+    "masterchef_extra_chance": 0.5,
+    "batch_size": 100,
+    "overhead_minutes": 2,
+    "ah_cut": 0.05,
+    "buy_below_median": 0.15,
+    "target_margin": 0.1,
+    "median_confidence_hours": 24,
+    "alert_move_pct": 0.2,
+    "herb_alerts": "reagent_herbs_only"
+  },
+  "items": [
+    {
+      "id": 9264,
+      "name": "Elixir of Shadow Power",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 12360,
+      "name": "Arcanite Bar",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 9155,
+      "name": "Arcane Elixir",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 8951,
+      "name": "Elixir of Defense",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 3826,
+      "name": "Troll's Blood Elixir",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250342,
+      "name": "Lesser Arcane Elixir",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250070,
+      "name": "Bear Bruscitti",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250072,
+      "name": "Swiftstrike Steak",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 274976,
+      "name": "Plain Ol' Paletusk",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 249866,
+      "name": "Royal Tea",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 6887,
+      "name": "Spotted Yellowtail",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 8845,
+      "name": "Ghost Mushroom",
+      "role": "reagent",
+      "used_in": [
+        "Elixir of Shadow Power"
+      ],
+      "qty": {
+        "Elixir of Shadow Power": 3
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 245
+    },
+    {
+      "id": 8925,
+      "name": "Crystal Vial",
+      "role": "reagent",
+      "used_in": [
+        "Elixir of Shadow Power",
+        "Arcane Elixir"
+      ],
+      "qty": {
+        "Elixir of Shadow Power": 1,
+        "Arcane Elixir": 1
+      },
+      "vendor": true,
+      "vendor_price": 500,
+      "vendor_stack": 5,
+      "vendor_stack_price": 2500
+    },
+    {
+      "id": 12359,
+      "name": "Thorium Bar",
+      "role": "reagent",
+      "used_in": [
+        "Arcanite Bar"
+      ],
+      "qty": {
+        "Arcanite Bar": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 12363,
+      "name": "Arcane Crystal",
+      "role": "reagent",
+      "used_in": [
+        "Arcanite Bar"
+      ],
+      "qty": {
+        "Arcanite Bar": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 8839,
+      "name": "Blindweed",
+      "role": "reagent",
+      "used_in": [
+        "Arcane Elixir"
+      ],
+      "qty": {
+        "Arcane Elixir": 1
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 235
+    },
+    {
+      "id": 3821,
+      "name": "Goldthorn",
+      "role": "reagent",
+      "used_in": [
+        "Arcane Elixir",
+        "Elixir of Defense"
+      ],
+      "qty": {
+        "Arcane Elixir": 1,
+        "Elixir of Defense": 1
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 170
+    },
+    {
+      "id": 3355,
+      "name": "Wild Steelbloom",
+      "role": "reagent",
+      "used_in": [
+        "Elixir of Defense"
+      ],
+      "qty": {
+        "Elixir of Defense": 1
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 115
+    },
+    {
+      "id": 3372,
+      "name": "Leaded Vial",
+      "role": "reagent",
+      "used_in": [
+        "Elixir of Defense",
+        "Troll's Blood Elixir",
+        "Lesser Arcane Elixir"
+      ],
+      "qty": {
+        "Elixir of Defense": 1,
+        "Troll's Blood Elixir": 1,
+        "Lesser Arcane Elixir": 1
+      },
+      "vendor": true,
+      "vendor_price": 40,
+      "vendor_stack": 5,
+      "vendor_stack_price": 200
+    },
+    {
+      "id": 3357,
+      "name": "Liferoot",
+      "role": "reagent",
+      "used_in": [
+        "Troll's Blood Elixir"
+      ],
+      "qty": {
+        "Troll's Blood Elixir": 1
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 150
+    },
+    {
+      "id": 2453,
+      "name": "Bruiseweed",
+      "role": "reagent",
+      "used_in": [
+        "Troll's Blood Elixir"
+      ],
+      "qty": {
+        "Troll's Blood Elixir": 1
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 100
+    },
+    {
+      "id": 3356,
+      "name": "Kingsblood",
+      "role": "reagent",
+      "used_in": [
+        "Lesser Arcane Elixir"
+      ],
+      "qty": {
+        "Lesser Arcane Elixir": 4
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 125
+    },
+    {
+      "id": 3730,
+      "name": "Big Bear Meat",
+      "role": "reagent",
+      "used_in": [
+        "Bear Bruscitti"
+      ],
+      "qty": {
+        "Bear Bruscitti": 3
+      },
+      "vendor": false
+    },
+    {
+      "id": 3713,
+      "name": "Soothing Spices",
+      "role": "reagent",
+      "used_in": [
+        "Bear Bruscitti",
+        "Swiftstrike Steak"
+      ],
+      "qty": {
+        "Bear Bruscitti": 3,
+        "Swiftstrike Steak": 2
+      },
+      "vendor": true,
+      "vendor_price": 160,
+      "vendor_stack": 1,
+      "vendor_stack_price": 160
+    },
+    {
+      "id": 12202,
+      "name": "Tiger Meat",
+      "role": "reagent",
+      "used_in": [
+        "Swiftstrike Steak"
+      ],
+      "qty": {
+        "Swiftstrike Steak": 3
+      },
+      "vendor": false
+    },
+    {
+      "id": 769,
+      "name": "Chunk of Boar Meat",
+      "role": "reagent",
+      "used_in": [
+        "Plain Ol' Paletusk"
+      ],
+      "qty": {
+        "Plain Ol' Paletusk": 2
+      },
+      "vendor": false
+    },
+    {
+      "id": 2678,
+      "name": "Mild Spices",
+      "role": "reagent",
+      "used_in": [
+        "Plain Ol' Paletusk"
+      ],
+      "qty": {
+        "Plain Ol' Paletusk": 1
+      },
+      "vendor": true,
+      "vendor_price": 2,
+      "vendor_stack": 5,
+      "vendor_stack_price": 10
+    },
+    {
+      "id": 1179,
+      "name": "Ice Cold Milk",
+      "role": "reagent",
+      "used_in": [
+        "Royal Tea"
+      ],
+      "qty": {
+        "Royal Tea": 1
+      },
+      "vendor": true,
+      "vendor_price": 25,
+      "vendor_stack": 5,
+      "vendor_stack_price": 125
+    },
+    {
+      "id": 785,
+      "name": "Mageroyal",
+      "role": "reagent",
+      "used_in": [
+        "Royal Tea"
+      ],
+      "qty": {
+        "Royal Tea": 2
+      },
+      "vendor": false,
+      "tags": [
+        "herb"
+      ],
+      "herbalism_skill": 50
+    },
+    {
+      "id": 4603,
+      "name": "Raw Spotted Yellowtail",
+      "role": "reagent",
+      "used_in": [
+        "Spotted Yellowtail"
+      ],
+      "qty": {
+        "Spotted Yellowtail": 1
+      },
+      "vendor": true,
+      "vendor_price": 80,
+      "vendor_stack": 1,
+      "vendor_stack_price": 80,
+      "vendor_stock": 5
+    },
+    {
+      "id": 13422,
+      "name": "Stonescale Eel",
+      "role": "tracked",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 2447,
+      "name": "Peacebloom",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 1
+    },
+    {
+      "id": 765,
+      "name": "Silverleaf",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 1
+    },
+    {
+      "id": 2449,
+      "name": "Earthroot",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 15
+    },
+    {
+      "id": 249399,
+      "name": "Frilled Lichen",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 15
+    },
+    {
+      "id": 2452,
+      "name": "Swiftthistle",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 50
+    },
+    {
+      "id": 2450,
+      "name": "Briarthorn",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 70
+    },
+    {
+      "id": 3820,
+      "name": "Stranglekelp",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 85
+    },
+    {
+      "id": 3369,
+      "name": "Grave Moss",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 120
+    },
+    {
+      "id": 249424,
+      "name": "Rosecap",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 150
+    },
+    {
+      "id": 3818,
+      "name": "Fadeleaf",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 160
+    },
+    {
+      "id": 3358,
+      "name": "Khadgar's Whisker",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 185
+    },
+    {
+      "id": 3819,
+      "name": "Wintersbite",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 195
+    },
+    {
+      "id": 4625,
+      "name": "Firebloom",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 205
+    },
+    {
+      "id": 8831,
+      "name": "Purple Lotus",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 210
+    },
+    {
+      "id": 8153,
+      "name": "Wildvine",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 210
+    },
+    {
+      "id": 8836,
+      "name": "Arthas' Tears",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 220
+    },
+    {
+      "id": 249274,
+      "name": "Stranglevine",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 230
+    },
+    {
+      "id": 8838,
+      "name": "Sungrass",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 230
+    },
+    {
+      "id": 8846,
+      "name": "Gromsblood",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 250
+    },
+    {
+      "id": 13464,
+      "name": "Golden Sansam",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 260
+    },
+    {
+      "id": 13463,
+      "name": "Dreamfoil",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 270
+    },
+    {
+      "id": 13465,
+      "name": "Mountain Silversage",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 280
+    },
+    {
+      "id": 13466,
+      "name": "Plaguebloom",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 285
+    },
+    {
+      "id": 13467,
+      "name": "Icecap",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 290
+    },
+    {
+      "id": 13468,
+      "name": "Black Lotus",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 300
+    },
+    {
+      "id": 248822,
+      "name": "Death Lotus",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 300
+    },
+    {
+      "id": 248821,
+      "name": "Demonsage",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 300
+    },
+    {
+      "id": 248823,
+      "name": "Marefoil",
+      "role": "herb",
+      "used_in": [],
+      "qty": {},
+      "vendor": false,
+      "herbalism_skill": 300
+    }
+  ],
+  "recipes": {
+    "Elixir of Shadow Power": {
+      "id": 9264,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "qty": 3
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Arcanite Bar": {
+      "id": 12360,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 12359,
+          "name": "Thorium Bar",
+          "qty": 1
+        },
+        {
+          "id": 12363,
+          "name": "Arcane Crystal",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 25,
+      "cooldown_seconds": 172800
+    },
+    "Arcane Elixir": {
+      "id": 9155,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "qty": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of Defense": {
+      "id": 8951,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 3355,
+          "name": "Wild Steelbloom",
+          "qty": 1
+        },
+        {
+          "id": 3821,
+          "name": "Goldthorn",
+          "qty": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Troll's Blood Elixir": {
+      "id": 3826,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 3357,
+          "name": "Liferoot",
+          "qty": 1
+        },
+        {
+          "id": 2453,
+          "name": "Bruiseweed",
+          "qty": 1
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 5
+    },
+    "Lesser Arcane Elixir": {
+      "id": 250342,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 3356,
+          "name": "Kingsblood",
+          "qty": 4
+        },
+        {
+          "id": 3372,
+          "name": "Leaded Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Bear Bruscitti": {
+      "id": 250070,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 3730,
+          "name": "Big Bear Meat",
+          "qty": 3
+        },
+        {
+          "id": 3713,
+          "name": "Soothing Spices",
+          "qty": 3
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Swiftstrike Steak": {
+      "id": 250072,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 12202,
+          "name": "Tiger Meat",
+          "qty": 3
+        },
+        {
+          "id": 3713,
+          "name": "Soothing Spices",
+          "qty": 2
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Plain Ol' Paletusk": {
+      "id": 274976,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 769,
+          "name": "Chunk of Boar Meat",
+          "qty": 2
+        },
+        {
+          "id": 2678,
+          "name": "Mild Spices",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Royal Tea": {
+      "id": 249866,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 1179,
+          "name": "Ice Cold Milk",
+          "qty": 1
+        },
+        {
+          "id": 785,
+          "name": "Mageroyal",
+          "qty": 2
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Spotted Yellowtail": {
+      "id": 6887,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 4603,
+          "name": "Raw Spotted Yellowtail",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3,
+      "cast_time_source": "https://wow-forever.gg/db/spells/18238-spotted-yellowtail/"
+    }
+  }
+}

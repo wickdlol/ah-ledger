@@ -119,23 +119,19 @@
     }
     .caption { color: var(--muted); margin: 0 0 12px; max-width: none; }
     .note { color: var(--muted); margin: 10px 0 0; }
-    .table-wrap { width: 100%; max-width: 100%; overflow-x: visible; }
+    .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table {
-      width: 100% !important;
-      max-width: 100%;
-      table-layout: fixed;
+      width: 100%;
       border-collapse: collapse;
       margin: 0 0 8px;
     }
     th, td {
       text-align: left;
-      padding: 8px 8px;
+      padding: 8px 10px;
       border-bottom: 1px solid var(--line);
       vertical-align: top;
       white-space: normal;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-      min-width: 0;
+      overflow-wrap: break-word;
     }
     th {
       color: var(--muted);
@@ -143,8 +139,9 @@
       font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
+      white-space: nowrap;
     }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     tr:hover td { background: rgba(230, 193, 90, 0.05); }
     .good { color: var(--good); }
     .bad { color: var(--bad); }
@@ -171,9 +168,9 @@
     .legend { display: flex; gap: 16px; color: var(--muted); font-size: 0.85rem; padding: 8px 12px 4px; }
     .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
     footer { color: var(--muted); margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.88rem; }
-    @media (max-width: 420px) {
+    @media (max-width: 720px) {
       .page { padding: 16px 12px 48px; }
-      .table-wrap { overflow-x: auto; }
+      th, td { padding: 7px 8px; }
     }
   </style>
 </head>
@@ -205,11 +202,11 @@
 
       <section class="block" id="buy-or-wait">
         <h2>buy or wait</h2>
-        <p class="caption">max buy is the highest whole-copper price that keeps every currently profitable recipe using this reagent at break-even or better, with other mats at current min buyout, sale revenue after the 5% ah cut, and masterchef 1.5 yield on food. target leaves at least a 10% margin on those crafts (profit ÷ revenue). BUY means the current min buyout is at least 15% below its 24h median (7d once that history exists) and at or under the target. GOOD means it is at or under the target. WAIT otherwise. if the ah price is higher than the vendor list price, the signal is buy from vendor. history signals are marked low confidence until there are at least 24h of rows. max buy and target stay blank when no currently profitable recipe uses the reagent, or a price is missing.</p>
+        <p class="caption">max buy is the highest whole-copper price that keeps every currently profitable recipe using this reagent at break-even or better, with other mats at current min buyout, sale revenue after the 5% ah cut, and masterchef 1.5 yield on food. target leaves at least a 10% margin on those crafts (profit ÷ revenue). BUY means the current min buyout is at least 15% below its 24h median and at or under the target. GOOD means it is at or under the target. WAIT otherwise. if the ah price is higher than the vendor list price, the signal is buy from vendor. history signals are marked low confidence until there are at least 24h of rows. max buy and target stay blank when no currently profitable recipe uses the reagent, or a price is missing.</p>
         <div id="buy-callout"></div>
         <div class="table-wrap" id="buy-table"></div>
         <h2 id="buy-history">vs recent prices</h2>
-        <p class="caption">24h median is the median of stored min buyouts in that window, with the snapshot count beside it. a 7d median will show up here once the pull has a week of rows.</p>
+        <p class="caption">24h median is the median of stored min buyouts in the last 24h, with the snapshot count beside it. 7d median and vs 7d populate once a week of rows is stored (BUY signals always compare against the 24h median).</p>
         <div class="table-wrap" id="buy-history-table"></div>
       </section>
 
@@ -245,7 +242,7 @@
 
       <section class="block" id="price-charts">
         <h2>price charts</h2>
-        <p class="caption" id="chart-caption">values are min buyout and median in copper, labelled in europe/paris. 24h and 7d changes stay n/a until a full day of history.</p>
+        <p class="caption" id="chart-caption">values are min buyout and median in g/s/c over a rolling 14-day window, labelled in europe/paris. 24h and 7d changes stay n/a until enough history exists (~18h for 24h, ~5.25d for 7d).</p>
         <label>
           item
           <select id="chart-item"></select>
@@ -264,10 +261,10 @@
       <div id="herb-callout"></div>
       <section class="block" id="herbs">
         <h2>herbs</h2>
-        <p class="caption">farm value is the median, weighted by how well it sells: median × min(1, sales per day / units listed). if daily sales are at least the number listed, the score equals the median. if sales are slower, the median is reduced by that ratio. herbs missing a median, sales figure, or listing have no score and sort last. raw price sorts the same table by current min buyout. 24h and 7d changes stay n/a until a full day of history. highs and lows only come from our snapshots, about every 20 to 45 minutes, so short spikes between snapshots can be missed. skill is the herbalism rank needed to pick the plant, or the lowest node that can yield a bonus herb.</p>
+        <p class="caption">farm value is the median, weighted by how well it sells: median × min(1, sales per day / units listed). if daily sales are at least the number listed, the score equals the median. if sales are slower, the median is reduced by that ratio. herbs missing a median, sales figure, or listing have no score and sort last. raw price sorts the same table by current min buyout. 24h and 7d changes stay n/a until enough history exists (~18h for 24h, ~5.25d for 7d). highs and lows only come from our snapshots, about every 20 to 45 minutes, so short spikes between snapshots can be missed. skill is the herbalism rank needed to pick the plant, or the lowest node that can yield a bonus herb.</p>
         <div class="sorts" role="tablist">
-          <button type="button" id="sort-farm" aria-selected="true">farm value</button>
-          <button type="button" id="sort-price" aria-selected="false">raw price</button>
+          <button type="button" id="sort-farm" role="tab" aria-selected="true">farm value</button>
+          <button type="button" id="sort-price" role="tab" aria-selected="false">raw price</button>
         </div>
         <div class="table-wrap" id="herb-table"></div>
       </section>
@@ -281,21 +278,17 @@
   <script>
     const DATA = JSON.parse(document.getElementById("ledger-data").textContent);
 
-    function el(html) {
-      const t = document.createElement("template");
-      t.innerHTML = html.trim();
-      return t.content;
-    }
     function esc(value) {
       return String(value ?? "").replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }
     function cell(value, cls) {
+      const isMoney = Boolean(value && typeof value === "object" && "copper" in value);
       const text = value && typeof value === "object" ? (value.text ?? "") : (value ?? "");
-      const tone = value && typeof value === "object" ? (value.tone || "") : (cls || "");
-      const klass = [cls === "num" || (value && value.copper != null) ? "num" : "", tone].filter(Boolean).join(" ");
-      return `<td class="${klass}">${esc(text)}</td>`;
+      const tone = value && typeof value === "object" ? (value.tone || "") : (cls === "num" ? "" : (cls || ""));
+      const klass = [cls === "num" || isMoney ? "num" : "", tone].filter(Boolean).join(" ");
+      return `<td class="${esc(klass)}">${esc(text)}</td>`;
     }
     function header(cols, align) {
       return "<thead><tr>" + cols.map((c, i) =>
@@ -343,24 +336,27 @@
         goldRows,
         ["start", "end", "end", "end", "end"]
       );
-      const ar = DATA.arcanite;
-      document.getElementById("arcanite-note").textContent = ar
-        ? `${ar.name.toLowerCase()} is a ${ar.cast} transmute with a 2 day cooldown (${ar.cooldown}), so it has no batch g/hr. profit per cooldown is ${ar.profit.text}, after the 5% ah cut.`
-        : "";
+      const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
+        ? DATA.cooldown_recipes
+        : (DATA.arcanite ? [DATA.arcanite] : []);
+      const ahCutPct = `${((DATA.settings && DATA.settings.ah_cut != null) ? DATA.settings.ah_cut : 0.05) * 100}%`;
+      document.getElementById("arcanite-note").textContent = cooldowns.map((cd) =>
+        `${cd.name.toLowerCase()} is a ${cd.cast} craft with a ${cd.cooldown} cooldown, so it has no batch g/hr. profit per cooldown is ${cd.profit.text}, after the ${ahCutPct} ah cut.`
+      ).join(" ");
 
       document.getElementById("buy-table").innerHTML = table(
         ["reagent", "signal", "current", "listed", "target", "max buy", "vendor"],
         DATA.buy_signals.map((r) =>
-          `<tr><td>${esc(r.name)}</td><td class="${r.tone}">${esc(r.signal)}</td>${cell(r.current)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
+          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${cell(r.current)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
         ).join(""),
         ["start", "start", "end", "end", "end", "end", "end"]
       );
       document.getElementById("buy-history-table").innerHTML = table(
-        ["reagent", "current", "24h median", "vs 24h", "snapshots"],
+        ["reagent", "current", "24h median", "vs 24h", "24h snaps", "7d median", "vs 7d"],
         DATA.buy_history.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${cell(r.median_24h)}${cell(r.vs_24h, "num")}${cell(r.snapshots, "num")}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${cell(r.median_24h)}${cell(r.vs_24h, "num")}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${cell(r.vs_7d ?? "", "num")}</tr>`
         ).join(""),
-        ["start", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "end", "end", "end"]
       );
 
       document.getElementById("alchemy-table").innerHTML = table(
@@ -397,8 +393,9 @@
       document.getElementById("tracked-table").innerHTML = table(priceCols(false), priceRows(DATA.tracked, false), priceAlign(false));
 
       const cap = DATA.meta;
+      const winDays = cap.chart_window_days || 14;
       document.getElementById("chart-caption").textContent =
-        `${cap.snapshot_count} snapshots so far, from ${cap.first_observed} to ${cap.latest_observed}. 24h and 7d changes stay n/a until a full day of history. values are min buyout and median in gold.`;
+        `${cap.snapshot_count} snapshots stored (${cap.first_observed} to ${cap.latest_observed}); chart shows the last ${winDays} days in g/s/c. 24h and 7d changes stay n/a until enough history exists (~18h for 24h, ~5.25d for 7d).`;
 
       const select = document.getElementById("chart-item");
       select.innerHTML = DATA.charts.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
@@ -410,8 +407,9 @@
 
     function copper(value) {
       if (value == null) return "";
-      const sign = value < 0 ? "-" : "";
-      const n = Math.abs(Math.round(value));
+      const rounded = Math.round(value);
+      const sign = rounded < 0 ? "-" : "";
+      const n = Math.abs(rounded);
       const g = Math.floor(n / 10000);
       const s = Math.floor((n % 10000) / 100);
       const c = n % 100;
@@ -429,23 +427,48 @@
       if (!points.length) {
         host.innerHTML = `<p class="note">no priced snapshots yet for ${esc(item.name)}.</p>`;
       } else {
-        const w = 1000, h = 340, pL = 78, pR = 16, pT = 16, pB = 48;
-        const ys = [];
-        points.forEach((pt) => {
-          if (pt.minBuyout != null) ys.push(pt.minBuyout);
-          if (pt.median != null) ys.push(pt.median);
-        });
+        const w = 1000, h = 340, pL = 82, pR = 24, pT = 16, pB = 48;
+        let maxY = 0;
+        for (let i = 0; i < points.length; i++) {
+          const pt = points[i];
+          if (pt.minBuyout != null && pt.minBuyout > maxY) maxY = pt.minBuyout;
+          if (pt.median != null && pt.median > maxY) maxY = pt.median;
+        }
         const yMin = 0;
-        const yMax = Math.max(1, Math.ceil(Math.max(...ys) * 1.15));
-        const x = (i) => pL + (points.length === 1 ? (w - pL - pR) / 2 : i * (w - pL - pR) / (points.length - 1));
+        const yMax = Math.max(1, Math.ceil(maxY * 1.15));
+        const times = points.map((pt) => Date.parse(pt.observedAt || ""));
+        const validTimes = times.every((t) => Number.isFinite(t));
+        const tMin = validTimes ? times[0] : 0;
+        const tMax = validTimes ? times[times.length - 1] : Math.max(0, points.length - 1);
+        const span = tMax - tMin;
+        const plotW = w - pL - pR;
+        const x = (i) => {
+          if (points.length === 1) return pL + plotW / 2;
+          if (validTimes && span > 0) return pL + ((times[i] - tMin) / span) * plotW;
+          return pL + (i * plotW) / (points.length - 1);
+        };
         const y = (v) => pT + (1 - (v - yMin) / (yMax - yMin)) * (h - pT - pB);
         const path = (key, color) => {
-          const coords = points.map((pt, i) => pt[key] == null ? null : `${x(i)},${y(pt[key])}`).filter(Boolean);
-          if (coords.length < 2) return "";
-          return `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${coords.join(" ")}"></polyline>` +
-            points.map((pt, i) => pt[key] == null ? "" :
-              `<circle cx="${x(i)}" cy="${y(pt[key])}" r="3.2" fill="${color}"><title>${esc(pt.label)} · ${copper(pt[key])}</title></circle>`
-            ).join("");
+          const segments = [];
+          let current = [];
+          let circles = "";
+          for (let i = 0; i < points.length; i++) {
+            const pt = points[i];
+            if (pt[key] == null) {
+              if (current.length >= 2) segments.push(current);
+              current = [];
+              continue;
+            }
+            const cx = x(i);
+            const cy = y(pt[key]);
+            current.push(`${cx},${cy}`);
+            circles += `<circle cx="${cx}" cy="${cy}" r="3.2" fill="${color}"><title>${esc(pt.label)} · ${copper(pt[key])}</title></circle>`;
+          }
+          if (current.length >= 2) segments.push(current);
+          const lines = segments
+            .map((seg) => `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${seg.join(" ")}"></polyline>`)
+            .join("");
+          return lines + circles;
         };
         const ticks = 5;
         let grid = "";
@@ -455,16 +478,40 @@
           grid += `<line x1="${pL}" x2="${w - pR}" y1="${yy}" y2="${yy}" stroke="#2c281f"></line>`;
           grid += `<text x="${pL - 8}" y="${yy + 4}" text-anchor="end" fill="#9b907a" font-size="11">${esc(copper(val))}</text>`;
         }
-        const labelAt = (i) => {
-          if (points.length <= 6) return true;
-          if (i === 0 || i === points.length - 1) return true;
-          const step = Math.round((points.length - 1) / 5);
-          return step && i % step === 0;
-        };
-        const xlabels = points.map((pt, i) => labelAt(i)
-          ? `<text x="${x(i)}" y="${h - 14}" text-anchor="middle" fill="#9b907a" font-size="11">${esc(pt.label)}</text>`
-          : ""
-        ).join("");
+        const xIndices = [];
+        if (points.length === 1) {
+          xIndices.push(0);
+        } else {
+          const desired = Math.min(6, points.length);
+          const firstX = x(0);
+          const lastX = x(points.length - 1);
+          xIndices.push(0);
+          let prevX = firstX;
+          for (let k = 1; k < desired - 1; k++) {
+            const targetX = firstX + ((lastX - firstX) * k) / (desired - 1);
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            for (let i = 1; i < points.length - 1; i++) {
+              const d = Math.abs(x(i) - targetX);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+              }
+            }
+            const bx = x(bestIdx);
+            if (bx - prevX >= 95 && lastX - bx >= 95) {
+              xIndices.push(bestIdx);
+              prevX = bx;
+            }
+          }
+          if (lastX - prevX >= 75) {
+            xIndices.push(points.length - 1);
+          }
+        }
+        const xlabels = xIndices.map((i) => {
+          const anchor = points.length === 1 ? "middle" : (i === 0 ? "start" : (i === points.length - 1 ? "end" : "middle"));
+          return `<text x="${x(i)}" y="${h - 14}" text-anchor="${anchor}" fill="#9b907a" font-size="11">${esc(points[i].label)}</text>`;
+        }).join("");
         host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="price chart for ${esc(item.name)}">${grid}${path("median", "#7dcf86")}${path("minBuyout", "#e6c15a")}${xlabels}</svg>`;
       }
       if (!item.days.length) {
@@ -504,18 +551,18 @@
     }
 
     let herbSort = "farm";
-    function showTab(name) {
+    function showTab(name, updateHash = true) {
       const crafting = name !== "herbs";
       document.getElementById("view-crafting").hidden = !crafting;
       document.getElementById("view-herbs").hidden = crafting;
       document.getElementById("tab-crafting").setAttribute("aria-selected", crafting ? "true" : "false");
       document.getElementById("tab-herbs").setAttribute("aria-selected", crafting ? "false" : "true");
-      if (location.hash !== "#" + name) {
+      if (updateHash && location.hash !== "#" + name) {
         history.replaceState(null, "", "#" + name);
       }
     }
-    document.getElementById("tab-crafting").onclick = () => showTab("crafting");
-    document.getElementById("tab-herbs").onclick = () => { showTab("herbs"); renderHerbs(herbSort); };
+    document.getElementById("tab-crafting").onclick = () => showTab("crafting", true);
+    document.getElementById("tab-herbs").onclick = () => { showTab("herbs", true); renderHerbs(herbSort); };
     document.getElementById("sort-farm").onclick = () => {
       herbSort = "farm";
       document.getElementById("sort-farm").setAttribute("aria-selected", "true");
@@ -532,7 +579,13 @@
     renderUpdated();
     renderCrafting();
     renderHerbs("farm");
-    showTab(location.hash === "#herbs" ? "herbs" : "crafting");
+    function syncFromHash() {
+      const initialTab = location.hash === "#herbs" ? "herbs" : "crafting";
+      const preserveAnchor = location.hash && location.hash !== "#herbs" && location.hash !== "#crafting";
+      showTab(initialTab, !preserveAnchor);
+    }
+    window.addEventListener("hashchange", syncFromHash);
+    syncFromHash();
   </script>
 </body>
 </html>

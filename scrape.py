@@ -1315,6 +1315,8 @@ def build_dashboard(
             "cast": format_duration(entry.get("cast_time_seconds")),
             "batch_time": format_duration(entry.get("batch_time_seconds")) if entry.get("batch_time_seconds") else "",
             "batch_profit": tone_money(entry["batch_profit"]) if entry.get("batch_profit") is not None else {"copper": None, "text": "", "tone": ""},
+            "profit_per_item": tone_money(entry["margin_per_item"]),
+            "profit_per_item_sort": float(entry["margin_per_item"]) if entry.get("margin_per_item") is not None else None,
             "gold_per_hour": tone_money(entry["gold_per_hour"]) if entry.get("gold_per_hour") is not None else {"copper": None, "text": "", "tone": ""},
             "sort": float(entry["gold_per_hour"]) if entry.get("gold_per_hour") is not None else None,
             "cooldown": bool(entry.get("cooldown_seconds")),

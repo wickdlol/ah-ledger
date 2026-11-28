@@ -647,6 +647,30 @@
       "qty": {},
       "vendor": false,
       "herbalism_skill": 300
+    },
+    {
+      "id": 250067,
+      "name": "Bat Hachee",
+      "role": "tracked",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 249870,
+      "name": "Sage's Tea",
+      "role": "tracked",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250068,
+      "name": "Savory Turtle Stew",
+      "role": "tracked",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
     }
   ],
   "recipes": {

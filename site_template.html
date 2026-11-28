@@ -223,10 +223,158 @@
     .chart-tooltip .tt-time { color: var(--muted); font-size: 0.73rem; margin-bottom: 2px; }
     .chart-tooltip .tt-buy { color: var(--gold); }
     .chart-tooltip .tt-med { color: var(--good); }
+    .notes-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin: 0 0 14px;
+    }
+    .notes-top h2 { margin: 0 0 4px; }
+    .notes-top .caption { margin: 0; }
+    .notes-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .notes-status {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .btn-subtle {
+      background: var(--chip);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+    .btn-subtle:hover, .btn-subtle:focus-visible {
+      color: var(--ink);
+      border-color: var(--gold-dim);
+      outline: none;
+    }
+    .note-composer {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 0 0 16px;
+      transition: border-color 0.15s ease;
+    }
+    .note-composer:focus-within { border-color: var(--gold-dim); }
+    .note-composer textarea {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 24px;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font: inherit;
+      line-height: 1.5;
+      padding: 3px 2px;
+      resize: none;
+      overflow: hidden;
+      outline: none;
+    }
+    .note-composer textarea::placeholder { color: var(--muted); opacity: 0.8; }
+    .btn-gold {
+      flex: 0 0 auto;
+      background: var(--gold);
+      color: #1a1406;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-gold:hover, .btn-gold:focus-visible {
+      filter: brightness(1.06);
+      outline: none;
+    }
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .note-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--gold-dim);
+      border-radius: 10px;
+      padding: 10px 14px 11px;
+      transition: border-color 0.15s ease;
+    }
+    .note-card:focus-within {
+      border-color: var(--line);
+      border-left-color: var(--gold);
+    }
+    .note-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .note-time {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    .note-del {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+    .note-del:hover, .note-del:focus-visible {
+      color: var(--bad);
+      background: rgba(224, 122, 114, 0.12);
+      outline: none;
+    }
+    .note-body {
+      display: block;
+      width: 100%;
+      min-height: 24px;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font: inherit;
+      line-height: 1.5;
+      padding: 0;
+      margin: 0;
+      resize: none;
+      overflow: hidden;
+      outline: none;
+    }
+    .notes-empty {
+      color: var(--muted);
+      font-size: 0.92rem;
+      padding: 18px 4px;
+    }
     footer { color: var(--muted); margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.88rem; }
     @media (max-width: 720px) {
       .page { padding: 16px 12px 48px; }
       th, td { padding: 7px 8px; }
+      .note-composer { flex-direction: column; align-items: stretch; }
+      .note-composer .btn-gold { align-self: flex-end; }
     }
   </style>
 </head>
@@ -243,6 +391,7 @@
     <div class="tabs" role="tablist">
       <button type="button" id="tab-crafting" role="tab" aria-selected="true">crafting</button>
       <button type="button" id="tab-herbs" role="tab" aria-selected="false">herbs</button>
+      <button type="button" id="tab-notes" role="tab" aria-selected="false">notes</button>
     </div>
 
     <div id="view-crafting">
@@ -329,6 +478,28 @@
           <button type="button" id="sort-price" role="tab" aria-selected="false">raw price</button>
         </div>
         <div class="table-wrap" id="herb-table"></div>
+      </section>
+    </div>
+
+    <div id="view-notes" hidden>
+      <section class="block" id="notes">
+        <div class="notes-top">
+          <div>
+            <h2>notes</h2>
+            <p class="caption">stored locally in this browser. enter adds a note (shift+enter for a new line); click any note to edit inline.</p>
+          </div>
+          <div class="notes-actions">
+            <span class="notes-status" id="notes-status" aria-live="polite"></span>
+            <button type="button" class="btn-subtle" id="notes-export">export</button>
+            <button type="button" class="btn-subtle" id="notes-import">import</button>
+            <input type="file" id="notes-import-file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <div class="note-composer">
+          <textarea id="note-new-input" rows="1" placeholder="jot what you bought, target sell prices, or flip ideas..."></textarea>
+          <button type="button" class="btn-gold" id="note-add-btn">new note</button>
+        </div>
+        <div class="notes-list" id="notes-list"></div>
       </section>
     </div>
 
@@ -986,22 +1157,237 @@
       );
     }
 
+    const NOTES_STORAGE_KEY = "ah-ledger:notes:v1";
+    let notesData = (() => {
+      try {
+        const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((n) => n && typeof n === "object" && typeof n.text === "string") : [];
+      } catch {
+        return [];
+      }
+    })();
+
+    function saveNotes() {
+      try {
+        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notesData));
+      } catch {}
+    }
+
+    function formatParisStamp(ts) {
+      const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return "";
+      try {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Europe/Paris",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).formatToParts(d);
+        const get = (t) => (parts.find((p) => p.type === t) || {}).value || "";
+        return `${get("day")} ${get("month").toLowerCase()} ${get("hour")}:${get("minute")} paris`;
+      } catch {
+        return d.toISOString().slice(0, 16).replace("T", " ") + " utc";
+      }
+    }
+
+    function autoGrowTextarea(el) {
+      if (!el) return;
+      el.style.height = "auto";
+      if (el.scrollHeight > 0) {
+        el.style.height = `${Math.max(el.scrollHeight, 24)}px`;
+      }
+    }
+
+    function autoGrowAllNotes() {
+      autoGrowTextarea(document.getElementById("note-new-input"));
+      document.querySelectorAll("#notes-list textarea.note-body").forEach(autoGrowTextarea);
+    }
+
+    let notesStatusTimer = null;
+    function setNotesStatus(msg) {
+      const el = document.getElementById("notes-status");
+      if (!el) return;
+      el.textContent = msg || "";
+      if (notesStatusTimer) clearTimeout(notesStatusTimer);
+      if (msg) {
+        notesStatusTimer = setTimeout(() => { el.textContent = ""; }, 4000);
+      }
+    }
+
+    function renderNotes(focusId = null) {
+      const listEl = document.getElementById("notes-list");
+      notesData.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+      if (!notesData.length) {
+        listEl.innerHTML = `<div class="notes-empty">no notes yet — jot one above.</div>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      notesData.forEach((note) => {
+        const card = document.createElement("div");
+        card.className = "note-card";
+        card.dataset.noteId = note.id;
+
+        const meta = document.createElement("div");
+        meta.className = "note-meta";
+
+        const stamp = document.createElement("span");
+        stamp.className = "note-time";
+        stamp.textContent = formatParisStamp(note.createdAt);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "note-del";
+        delBtn.setAttribute("aria-label", "delete note");
+        delBtn.title = "delete note";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => {
+          if (!window.confirm("delete this note?")) return;
+          notesData = notesData.filter((n) => n.id !== note.id);
+          saveNotes();
+          renderNotes();
+        });
+
+        meta.appendChild(stamp);
+        meta.appendChild(delBtn);
+
+        const ta = document.createElement("textarea");
+        ta.className = "note-body";
+        ta.rows = 1;
+        ta.value = note.text;
+        ta.placeholder = "write a note...";
+        ta.addEventListener("input", () => {
+          note.text = ta.value;
+          note.updatedAt = Date.now();
+          autoGrowTextarea(ta);
+          saveNotes();
+        });
+
+        card.appendChild(meta);
+        card.appendChild(ta);
+        listEl.appendChild(card);
+        autoGrowTextarea(ta);
+        if (focusId && note.id === focusId) {
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+      });
+    }
+
+    function addNote(initialText = "") {
+      const now = Date.now();
+      const id = `n_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      const note = { id, text: initialText, createdAt: now, updatedAt: now };
+      notesData.unshift(note);
+      saveNotes();
+      renderNotes(initialText ? null : id);
+      return note;
+    }
+
+    const noteNewInput = document.getElementById("note-new-input");
+    noteNewInput.addEventListener("input", () => autoGrowTextarea(noteNewInput));
+    noteNewInput.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey) {
+        ev.preventDefault();
+        const text = noteNewInput.value.trim();
+        if (!text) return;
+        addNote(text);
+        noteNewInput.value = "";
+        autoGrowTextarea(noteNewInput);
+      }
+    });
+    document.getElementById("note-add-btn").addEventListener("click", () => {
+      const text = noteNewInput.value.trim();
+      if (text) {
+        addNote(text);
+        noteNewInput.value = "";
+        autoGrowTextarea(noteNewInput);
+        noteNewInput.focus();
+      } else {
+        addNote("");
+      }
+    });
+
+    document.getElementById("notes-export").addEventListener("click", () => {
+      const payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), notes: notesData }, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ah-ledger-notes-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotesStatus(`exported ${notesData.length} ${notesData.length === 1 ? "note" : "notes"}`);
+    });
+
+    const notesImportFile = document.getElementById("notes-import-file");
+    document.getElementById("notes-import").addEventListener("click", () => {
+      notesImportFile.value = "";
+      notesImportFile.click();
+    });
+    notesImportFile.addEventListener("change", () => {
+      const file = notesImportFile.files && notesImportFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.notes) ? parsed.notes : null);
+          if (!incoming) throw new Error("invalid format");
+          const byId = new Map(notesData.map((n) => [n.id, n]));
+          let addedCount = 0;
+          let updatedCount = 0;
+          incoming.forEach((raw, idx) => {
+            if (!raw || typeof raw !== "object" || typeof raw.text !== "string") return;
+            const createdAt = Number(raw.createdAt) || (Date.now() - idx);
+            const updatedAt = Number(raw.updatedAt) || createdAt;
+            const id = typeof raw.id === "string" && raw.id ? raw.id : `n_${createdAt}_${idx}`;
+            const existing = byId.get(id);
+            if (!existing) {
+              byId.set(id, { id, text: raw.text, createdAt, updatedAt });
+              addedCount += 1;
+            } else if (updatedAt > (Number(existing.updatedAt) || 0)) {
+              existing.text = raw.text;
+              existing.updatedAt = updatedAt;
+              updatedCount += 1;
+            }
+          });
+          notesData = [...byId.values()];
+          saveNotes();
+          renderNotes();
+          const total = addedCount + updatedCount;
+          setNotesStatus(total ? `imported ${total} ${total === 1 ? "note" : "notes"}` : "already up to date");
+        } catch {
+          setNotesStatus("invalid json file");
+        }
+      };
+      reader.readAsText(file);
+    });
+
     let herbSort = "farm";
     function showTab(name, updateHash = true) {
-      const crafting = name !== "herbs";
-      document.getElementById("view-crafting").hidden = !crafting;
-      document.getElementById("view-herbs").hidden = crafting;
-      document.getElementById("tab-crafting").setAttribute("aria-selected", crafting ? "true" : "false");
-      document.getElementById("tab-herbs").setAttribute("aria-selected", crafting ? "false" : "true");
-      if (updateHash && location.hash !== "#" + name) {
-        history.replaceState(null, "", "#" + name);
+      const active = (name === "herbs" || name === "notes") ? name : "crafting";
+      document.getElementById("view-crafting").hidden = active !== "crafting";
+      document.getElementById("view-herbs").hidden = active !== "herbs";
+      document.getElementById("view-notes").hidden = active !== "notes";
+      document.getElementById("tab-crafting").setAttribute("aria-selected", active === "crafting" ? "true" : "false");
+      document.getElementById("tab-herbs").setAttribute("aria-selected", active === "herbs" ? "true" : "false");
+      document.getElementById("tab-notes").setAttribute("aria-selected", active === "notes" ? "true" : "false");
+      if (updateHash && location.hash !== "#" + active) {
+        history.replaceState(null, "", "#" + active);
       }
+      if (active === "notes") autoGrowAllNotes();
     }
     document.getElementById("tab-crafting").onclick = () => {
       showTab("crafting", true);
       if (currentChartId != null) drawChart(currentChartId);
     };
     document.getElementById("tab-herbs").onclick = () => { showTab("herbs", true); renderHerbs(herbSort); };
+    document.getElementById("tab-notes").onclick = () => { showTab("notes", true); renderNotes(); autoGrowAllNotes(); };
     document.getElementById("sort-farm").onclick = () => {
       herbSort = "farm";
       delete sortState["herb-table"];
@@ -1026,15 +1412,19 @@
         if (!document.getElementById("view-crafting").hidden && currentChartId != null) {
           drawChart(currentChartId);
         }
+        if (!document.getElementById("view-notes").hidden) {
+          autoGrowAllNotes();
+        }
       }, 120);
     });
 
     renderUpdated();
     renderCrafting();
     renderHerbs("farm");
+    renderNotes();
     function syncFromHash() {
-      const initialTab = location.hash === "#herbs" ? "herbs" : "crafting";
-      const preserveAnchor = location.hash && location.hash !== "#herbs" && location.hash !== "#crafting";
+      const initialTab = location.hash === "#herbs" ? "herbs" : (location.hash === "#notes" ? "notes" : "crafting");
+      const preserveAnchor = location.hash && location.hash !== "#herbs" && location.hash !== "#crafting" && location.hash !== "#notes";
       showTab(initialTab, !preserveAnchor);
       if (initialTab === "crafting" && currentChartId != null) {
         drawChart(currentChartId);

@@ -161,12 +161,48 @@
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 12px 8px 8px;
+      padding: 10px 14px 8px;
       margin: 0 0 16px;
     }
-    .chart-card svg { width: 100%; max-width: 100%; height: auto; display: block; }
-    .legend { display: flex; gap: 16px; color: var(--muted); font-size: 0.85rem; padding: 8px 12px 4px; }
-    .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 16px;
+      padding: 0 2px 6px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+    }
+    .chart-summary { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .chart-summary .val-buy { color: var(--gold); font-weight: 600; }
+    .chart-summary .val-med { color: var(--good); font-weight: 600; }
+    .legend { display: flex; gap: 12px; color: var(--muted); font-size: 0.78rem; }
+    .legend span { white-space: nowrap; }
+    .legend i { display: inline-block; width: 12px; height: 2px; margin-right: 5px; vertical-align: middle; border-radius: 1px; }
+    .chart-plot { position: relative; width: 100%; }
+    .chart-plot svg { width: 100%; height: 200px; display: block; }
+    .chart-tooltip {
+      position: absolute;
+      top: 8px;
+      left: 0;
+      pointer-events: none;
+      background: rgba(16, 15, 12, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--ink);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      z-index: 2;
+    }
+    .chart-tooltip .tt-time { color: var(--muted); font-size: 0.73rem; margin-bottom: 2px; }
+    .chart-tooltip .tt-buy { color: var(--gold); }
+    .chart-tooltip .tt-med { color: var(--good); }
     footer { color: var(--muted); margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; font-size: 0.88rem; }
     @media (max-width: 720px) {
       .page { padding: 16px 12px 48px; }
@@ -248,8 +284,14 @@
           <select id="chart-item"></select>
         </label>
         <div class="chart-card">
-          <div class="legend"><span><i style="background:#e6c15a"></i>min buyout</span><span><i style="background:#7dcf86"></i>median</span></div>
-          <div id="chart"></div>
+          <div class="chart-head">
+            <div class="chart-summary" id="chart-summary"></div>
+            <div class="legend"><span><i style="background:#e6c15a"></i>min buyout</span><span><i style="background:#7dcf86"></i>median</span></div>
+          </div>
+          <div class="chart-plot">
+            <div id="chart"></div>
+            <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+          </div>
         </div>
         <h2 id="daily-range">daily high/low</h2>
         <p class="caption">for each europe/paris calendar day (midnight to midnight), high and low are the max and min min-buyout from our snapshots, deduped by observed time. times are europe/paris. highs and lows only come from our snapshots, about every 20 to 45 minutes, so short spikes between snapshots can be missed. median high and low use the same snapshots. only days with a stored min buyout are shown.</p>
@@ -329,12 +371,12 @@
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
       const goldRows = DATA.gold_hour.map((r) =>
-        `<tr><td>${esc(r.name)}</td>${cell(r.cast, "num")}${cell(r.batch_time, "num")}${cell(r.batch_profit)}${cell(r.gold_per_hour)}</tr>`
+        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${cell(r.cast, "num")}${cell(r.batch_time, "num")}${cell(r.batch_profit)}${cell(r.gold_per_hour)}</tr>`
       ).join("");
       document.getElementById("gold-table").innerHTML = table(
-        ["recipe", "cast time", "batch time", "batch profit", "g/hr"],
+        ["recipe", "price", "cast time", "batch time", "batch profit", "g/hr"],
         goldRows,
-        ["start", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "end", "end"]
       );
       const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
         ? DATA.cooldown_recipes
@@ -360,18 +402,18 @@
       );
 
       document.getElementById("alchemy-table").innerHTML = table(
-        ["recipe", "mats", "reagent cost", "min buyout", "margin/craft (after 5%)"],
+        ["recipe", "price", "mats", "reagent cost", "margin/craft (after 5%)"],
         DATA.alchemy.map((r) =>
-          `<tr><td>${esc(r.name)}</td><td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.min_buyout)}${cell(r.margin_craft)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}<td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.margin_craft)}</tr>`
         ).join(""),
-        ["start", "start", "end", "end", "end"]
+        ["start", "end", "start", "end", "end"]
       );
       document.getElementById("cooking-table").innerHTML = table(
-        ["recipe", "mats", "exp. yield", "reagent cost", "min buyout", "margin/craft (after 5%)", "margin/item (after 5%)"],
+        ["recipe", "price", "mats", "exp. yield", "reagent cost", "margin/craft (after 5%)", "margin/item (after 5%)"],
         DATA.cooking.map((r) =>
-          `<tr><td>${esc(r.name)}</td><td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.min_buyout)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}<td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
         ).join(""),
-        ["start", "start", "end", "end", "end", "end", "end"]
+        ["start", "end", "start", "end", "end", "end", "end"]
       );
 
       const priceCols = (vendor) => vendor
@@ -418,40 +460,131 @@
       return `${sign}${c}c`;
     }
 
+    function formatAxisGold(value, step) {
+      const n = Math.max(0, Math.round(value));
+      const g = Math.floor(n / 10000);
+      const s = Math.floor((n % 10000) / 100);
+      const c = n % 100;
+      if (step >= 10000 && step % 10000 === 0) return `${g}g`;
+      if (step >= 100) return `${g}g ${String(s).padStart(2, "0")}s`;
+      if (g > 0) return `${g}g ${String(s).padStart(2, "0")}s ${c}c`;
+      if (s > 0) return c ? `${s}s ${c}c` : `${s}s`;
+      return `${c}c`;
+    }
+
+    function niceYAxis(rawMin, rawMax) {
+      const steps = [
+        1, 2, 5, 10, 20, 25, 50,
+        100, 200, 250, 500, 1000, 2000, 2500, 5000,
+        10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000,
+        1000000, 2000000, 2500000, 5000000, 10000000,
+      ];
+      let lo, hi;
+      if (rawMax <= rawMin) {
+        const pad = rawMax > 0 ? Math.max(1, Math.round(rawMax * 0.05)) : 100;
+        lo = Math.max(0, rawMin - pad);
+        hi = rawMax + pad;
+      } else {
+        const pad = (rawMax - rawMin) * 0.08;
+        lo = Math.max(0, rawMin - pad);
+        hi = rawMax + pad;
+      }
+      let chosen = steps[steps.length - 1];
+      let tMin = 0;
+      let tMax = chosen * 3;
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i];
+        const minTick = Math.floor(lo / step) * step;
+        const maxTick = Math.ceil(hi / step) * step;
+        const count = Math.round((maxTick - minTick) / step) + 1;
+        if (count <= 4) {
+          chosen = step;
+          tMin = minTick;
+          tMax = maxTick;
+          break;
+        }
+      }
+      while (Math.round((tMax - tMin) / chosen) + 1 < 3) {
+        if (tMin >= chosen) tMin -= chosen;
+        else tMax += chosen;
+      }
+      const ticks = [];
+      for (let v = tMin; v <= tMax + chosen * 0.01; v += chosen) {
+        ticks.push(Math.round(v));
+      }
+      return { yMin: ticks[0], yMax: ticks[ticks.length - 1], step: chosen, ticks };
+    }
+
+    let currentChartId = null;
+
     function drawChart(itemId) {
+      currentChartId = itemId;
       const item = DATA.charts.find((c) => c.id === itemId);
       const host = document.getElementById("chart");
+      const summaryHost = document.getElementById("chart-summary");
+      const tooltip = document.getElementById("chart-tooltip");
       const rangeHost = document.getElementById("range-table");
-      if (!item) { host.innerHTML = ""; rangeHost.innerHTML = ""; return; }
+      tooltip.hidden = true;
+      if (!item) {
+        summaryHost.innerHTML = "";
+        host.innerHTML = "";
+        rangeHost.innerHTML = "";
+        return;
+      }
       const points = item.points || [];
+      const latestPt = points.length ? points[points.length - 1] : null;
+      const curBuy = latestPt && latestPt.minBuyout != null ? copper(latestPt.minBuyout) : "n/a";
+      const curMed = latestPt && latestPt.median != null ? copper(latestPt.median) : "n/a";
+      summaryHost.innerHTML =
+        `min buyout <span class="val-buy">${esc(curBuy)}</span> · median <span class="val-med">${esc(curMed)}</span>`;
+
       if (!points.length) {
         host.innerHTML = `<p class="note">no priced snapshots yet for ${esc(item.name)}.</p>`;
       } else {
-        const w = 1000, h = 340, pL = 82, pR = 24, pT = 16, pB = 48;
-        let maxY = 0;
+        let rawMin = Infinity;
+        let rawMax = -Infinity;
         for (let i = 0; i < points.length; i++) {
           const pt = points[i];
-          if (pt.minBuyout != null && pt.minBuyout > maxY) maxY = pt.minBuyout;
-          if (pt.median != null && pt.median > maxY) maxY = pt.median;
+          if (pt.minBuyout != null) {
+            if (pt.minBuyout < rawMin) rawMin = pt.minBuyout;
+            if (pt.minBuyout > rawMax) rawMax = pt.minBuyout;
+          }
+          if (pt.median != null) {
+            if (pt.median < rawMin) rawMin = pt.median;
+            if (pt.median > rawMax) rawMax = pt.median;
+          }
         }
-        const yMin = 0;
-        const yMax = Math.max(1, Math.ceil(maxY * 1.15));
+        if (!Number.isFinite(rawMin)) { rawMin = 0; rawMax = 100; }
+        const axis = niceYAxis(rawMin, rawMax);
+        const yLabels = axis.ticks.map((v) => formatAxisGold(v, axis.step));
+        const maxLabelLen = yLabels.reduce((m, s) => Math.max(m, s.length), 0);
+
+        const w = Math.max(300, Math.floor(host.clientWidth || 1000));
+        const h = 200;
+        const pL = Math.max(48, maxLabelLen * 7 + 14);
+        const pR = 14;
+        const pT = 12;
+        const pB = 26;
+        const plotW = w - pL - pR;
+        const plotH = h - pT - pB;
+
         const times = points.map((pt) => Date.parse(pt.observedAt || ""));
         const validTimes = times.every((t) => Number.isFinite(t));
         const tMin = validTimes ? times[0] : 0;
         const tMax = validTimes ? times[times.length - 1] : Math.max(0, points.length - 1);
         const span = tMax - tMin;
-        const plotW = w - pL - pR;
         const x = (i) => {
           if (points.length === 1) return pL + plotW / 2;
           if (validTimes && span > 0) return pL + ((times[i] - tMin) / span) * plotW;
           return pL + (i * plotW) / (points.length - 1);
         };
-        const y = (v) => pT + (1 - (v - yMin) / (yMax - yMin)) * (h - pT - pB);
+        const yRange = Math.max(1, axis.yMax - axis.yMin);
+        const y = (v) => pT + (1 - (v - axis.yMin) / yRange) * plotH;
+
         const path = (key, color) => {
           const segments = [];
           let current = [];
-          let circles = "";
+          let lastCoord = null;
           for (let i = 0; i < points.length; i++) {
             const pt = points[i];
             if (pt[key] == null) {
@@ -461,28 +594,33 @@
             }
             const cx = x(i);
             const cy = y(pt[key]);
-            current.push(`${cx},${cy}`);
-            circles += `<circle cx="${cx}" cy="${cy}" r="3.2" fill="${color}"><title>${esc(pt.label)} · ${copper(pt[key])}</title></circle>`;
+            current.push(`${cx.toFixed(1)},${cy.toFixed(1)}`);
+            lastCoord = { cx, cy };
           }
           if (current.length >= 2) segments.push(current);
           const lines = segments
-            .map((seg) => `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${seg.join(" ")}"></polyline>`)
+            .map((seg) => `<polyline fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="${seg.join(" ")}"></polyline>`)
             .join("");
-          return lines + circles;
+          const endDot = lastCoord
+            ? `<circle cx="${lastCoord.cx.toFixed(1)}" cy="${lastCoord.cy.toFixed(1)}" r="3.2" fill="${color}" stroke="#1c1a14" stroke-width="1.5"></circle>`
+            : "";
+          return lines + endDot;
         };
-        const ticks = 5;
+
         let grid = "";
-        for (let i = 0; i <= ticks; i++) {
-          const val = yMin + (yMax - yMin) * (i / ticks);
+        for (let i = 0; i < axis.ticks.length; i++) {
+          const val = axis.ticks[i];
           const yy = y(val);
-          grid += `<line x1="${pL}" x2="${w - pR}" y1="${yy}" y2="${yy}" stroke="#2c281f"></line>`;
-          grid += `<text x="${pL - 8}" y="${yy + 4}" text-anchor="end" fill="#9b907a" font-size="11">${esc(copper(val))}</text>`;
+          grid += `<line x1="${pL}" x2="${w - pR}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#2c281f" stroke-width="1"></line>`;
+          grid += `<text x="${pL - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#9b907a" font-size="11">${esc(yLabels[i])}</text>`;
         }
+
         const xIndices = [];
         if (points.length === 1) {
           xIndices.push(0);
         } else {
-          const desired = Math.min(6, points.length);
+          const desired = Math.min(plotW < 420 ? 3 : 4, points.length);
+          const minGap = plotW < 420 ? 95 : 130;
           const firstX = x(0);
           const lastX = x(points.length - 1);
           xIndices.push(0);
@@ -499,20 +637,98 @@
               }
             }
             const bx = x(bestIdx);
-            if (bx - prevX >= 95 && lastX - bx >= 95) {
+            if (bx - prevX >= minGap && lastX - bx >= minGap) {
               xIndices.push(bestIdx);
               prevX = bx;
             }
           }
-          if (lastX - prevX >= 75) {
+          if (lastX - prevX >= 80) {
             xIndices.push(points.length - 1);
           }
         }
         const xlabels = xIndices.map((i) => {
           const anchor = points.length === 1 ? "middle" : (i === 0 ? "start" : (i === points.length - 1 ? "end" : "middle"));
-          return `<text x="${x(i)}" y="${h - 14}" text-anchor="${anchor}" fill="#9b907a" font-size="11">${esc(points[i].label)}</text>`;
+          return `<text x="${x(i).toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" fill="#9b907a" font-size="11">${esc(points[i].label)}</text>`;
         }).join("");
-        host.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="price chart for ${esc(item.name)}">${grid}${path("median", "#7dcf86")}${path("minBuyout", "#e6c15a")}${xlabels}</svg>`;
+
+        host.innerHTML =
+          `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="price chart for ${esc(item.name)}">` +
+          grid +
+          path("median", "#7dcf86") +
+          path("minBuyout", "#e6c15a") +
+          `<g class="hover-layer" style="display:none">` +
+            `<line class="hover-line" x1="0" x2="0" y1="${pT}" y2="${h - pB}" stroke="#5c5340" stroke-width="1" stroke-dasharray="3,3"></line>` +
+            `<circle class="hover-med" cx="0" cy="0" r="3.8" fill="#7dcf86" stroke="#1c1a14" stroke-width="1.5"></circle>` +
+            `<circle class="hover-buy" cx="0" cy="0" r="3.8" fill="#e6c15a" stroke="#1c1a14" stroke-width="1.5"></circle>` +
+          `</g>` +
+          xlabels +
+          `<rect class="hover-hit" x="${pL}" y="${pT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair"></rect>` +
+          `</svg>`;
+
+        const svg = host.querySelector("svg");
+        const hit = svg.querySelector(".hover-hit");
+        const hoverLayer = svg.querySelector(".hover-layer");
+        const hoverLine = svg.querySelector(".hover-line");
+        const hoverMed = svg.querySelector(".hover-med");
+        const hoverBuy = svg.querySelector(".hover-buy");
+        const xs = points.map((_, i) => x(i));
+
+        function showAtClientX(clientX) {
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width) return;
+          const svgX = ((clientX - rect.left) / rect.width) * w;
+          let best = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < xs.length; i++) {
+            const d = Math.abs(xs[i] - svgX);
+            if (d < bestDist) {
+              bestDist = d;
+              best = i;
+            }
+          }
+          const pt = points[best];
+          const px = xs[best];
+          hoverLayer.style.display = "";
+          hoverLine.setAttribute("x1", px.toFixed(1));
+          hoverLine.setAttribute("x2", px.toFixed(1));
+          if (pt.median != null) {
+            hoverMed.style.display = "";
+            hoverMed.setAttribute("cx", px.toFixed(1));
+            hoverMed.setAttribute("cy", y(pt.median).toFixed(1));
+          } else {
+            hoverMed.style.display = "none";
+          }
+          if (pt.minBuyout != null) {
+            hoverBuy.style.display = "";
+            hoverBuy.setAttribute("cx", px.toFixed(1));
+            hoverBuy.setAttribute("cy", y(pt.minBuyout).toFixed(1));
+          } else {
+            hoverBuy.style.display = "none";
+          }
+          tooltip.innerHTML =
+            `<div class="tt-time">${esc(pt.label)} paris</div>` +
+            `<div class="tt-buy">min buyout: ${esc(pt.minBuyout != null ? copper(pt.minBuyout) : "n/a")}</div>` +
+            `<div class="tt-med">median: ${esc(pt.median != null ? copper(pt.median) : "n/a")}</div>`;
+          tooltip.hidden = false;
+          const ttW = tooltip.offsetWidth || 150;
+          const relX = (px / w) * rect.width;
+          const left = relX + 12 + ttW <= rect.width
+            ? relX + 12
+            : Math.max(4, relX - ttW - 12);
+          tooltip.style.left = `${Math.round(left)}px`;
+        }
+
+        function hideHover() {
+          hoverLayer.style.display = "none";
+          tooltip.hidden = true;
+        }
+
+        hit.addEventListener("mousemove", (ev) => showAtClientX(ev.clientX));
+        hit.addEventListener("mouseleave", hideHover);
+        hit.addEventListener("touchmove", (ev) => {
+          if (ev.touches && ev.touches[0]) showAtClientX(ev.touches[0].clientX);
+        }, { passive: true });
+        hit.addEventListener("touchend", hideHover);
       }
       if (!item.days.length) {
         rangeHost.innerHTML = "";
@@ -561,7 +777,10 @@
         history.replaceState(null, "", "#" + name);
       }
     }
-    document.getElementById("tab-crafting").onclick = () => showTab("crafting", true);
+    document.getElementById("tab-crafting").onclick = () => {
+      showTab("crafting", true);
+      if (currentChartId != null) drawChart(currentChartId);
+    };
     document.getElementById("tab-herbs").onclick = () => { showTab("herbs", true); renderHerbs(herbSort); };
     document.getElementById("sort-farm").onclick = () => {
       herbSort = "farm";
@@ -576,6 +795,16 @@
       renderHerbs("price");
     };
 
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!document.getElementById("view-crafting").hidden && currentChartId != null) {
+          drawChart(currentChartId);
+        }
+      }, 120);
+    });
+
     renderUpdated();
     renderCrafting();
     renderHerbs("farm");
@@ -583,6 +812,9 @@
       const initialTab = location.hash === "#herbs" ? "herbs" : "crafting";
       const preserveAnchor = location.hash && location.hash !== "#herbs" && location.hash !== "#crafting";
       showTab(initialTab, !preserveAnchor);
+      if (initialTab === "crafting" && currentChartId != null) {
+        drawChart(currentChartId);
+      }
     }
     window.addEventListener("hashchange", syncFromHash);
     syncFromHash();

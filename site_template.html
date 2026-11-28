@@ -142,6 +142,23 @@
       white-space: nowrap;
     }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+    th.sortable:hover, th.sortable:focus-visible {
+      color: var(--ink);
+      background: rgba(230, 193, 90, 0.06);
+      outline: none;
+    }
+    th.sortable.sort-active { color: var(--gold); }
+    th.sortable .sort-ind {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.64rem;
+      vertical-align: 1px;
+    }
     tr:hover td { background: rgba(230, 193, 90, 0.05); }
     .good { color: var(--good); }
     .bad { color: var(--bad); }
@@ -328,33 +345,214 @@
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }
-    function cell(value, cls) {
+    function parseCopper(text) {
+      const raw = String(text ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return null;
+      const neg = raw.startsWith("-");
+      const body = neg ? raw.slice(1).trim() : raw;
+      const m = body.match(/^(?:(\d+)g)?\s*(?:(\d+)s)?\s*(?:(\d+)c)?$/i);
+      if (!m || (!m[1] && !m[2] && !m[3])) return null;
+      const total = (Number(m[1] || 0) * 10000) + (Number(m[2] || 0) * 100) + Number(m[3] || 0);
+      return neg ? -total : total;
+    }
+    function parseSales(text) {
+      const raw = String(text ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return null;
+      const m = raw.match(/^([+-]?\d+(?:\.\d+)?)(?:\/day)?$/i);
+      return m ? Number(m[1]) : null;
+    }
+    function parseDuration(text) {
+      const raw = String(text ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return null;
+      const m = raw.match(/^(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?$/i);
+      if (!m || (!m[1] && !m[2] && !m[3])) return null;
+      return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+    }
+    function parseNum(text) {
+      const raw = String(text ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return null;
+      return /^[+-]?\d+(?:\.\d+)?$/.test(raw) ? Number(raw) : null;
+    }
+    function parsePct(text) {
+      const raw = String(text ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return null;
+      const m = raw.match(/^([+-]?\d+(?:\.\d+)?)%$/);
+      if (!m) return null;
+      const num = Number(m[1]);
+      return Number.isFinite(num) ? num : null;
+    }
+    const SHORT_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    function parseObservedShort(text) {
+      const m = String(text ?? "").trim().match(/^(\d{1,2})\s+([a-z]{3})\s+(\d{2}):(\d{2})$/i);
+      if (!m) return null;
+      const mon = SHORT_MONTHS[m[2].toLowerCase()];
+      if (mon == null) return null;
+      return mon * 1000000 + Number(m[1]) * 10000 + Number(m[3]) * 100 + Number(m[4]);
+    }
+    function parseRangeCopper(text) {
+      const raw = String(text ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return null;
+      return parseCopper(raw.split("·")[0]);
+    }
+    function sortAttr(val) {
+      if (val == null || val === "") return "";
+      if (typeof val === "number" && !Number.isFinite(val)) return "";
+      return ` data-sort="${esc(String(val))}"`;
+    }
+    function cell(value, cls, sortVal) {
       const isMoney = Boolean(value && typeof value === "object" && "copper" in value);
       const text = value && typeof value === "object" ? (value.text ?? "") : (value ?? "");
       const tone = value && typeof value === "object" ? (value.tone || "") : (cls === "num" ? "" : (cls || ""));
       const klass = [cls === "num" || isMoney ? "num" : "", tone].filter(Boolean).join(" ");
-      return `<td class="${esc(klass)}">${esc(text)}</td>`;
+      let sv = sortVal;
+      if (sv === undefined) {
+        if (isMoney) sv = value.copper;
+        else if (cls === "num") sv = parseNum(text);
+      }
+      return `<td class="${esc(klass)}"${sortAttr(sv)}>${esc(text)}</td>`;
+    }
+    function salesCell(value, rawNum) {
+      const text = value ?? "n/a";
+      const sv = rawNum != null && Number.isFinite(Number(rawNum)) ? Number(rawNum) : parseSales(text);
+      return `<td class="num"${sortAttr(sv)}>${esc(text)}</td>`;
+    }
+    function durCell(value) {
+      const text = value ?? "";
+      return `<td class="num"${sortAttr(parseDuration(text))}>${esc(text)}</td>`;
+    }
+    function rangeMoneyCell(value) {
+      const text = value ?? "";
+      return `<td class="num"${sortAttr(parseRangeCopper(text))}>${esc(text)}</td>`;
+    }
+    function obsCell(value) {
+      const text = value ?? "";
+      return `<td class="num"${sortAttr(parseObservedShort(text))}>${esc(text)}</td>`;
     }
     function pctClass(value) {
-      const raw = String(value ?? "").trim();
-      if (!raw || raw.toLowerCase() === "n/a") return "pct-flat";
-      const match = raw.match(/^([+-]?\d+(?:\.\d+)?)%$/);
-      if (!match) return "pct-flat";
-      const num = Number(match[1]);
-      if (!Number.isFinite(num) || Math.abs(num) < 0.5) return "pct-flat";
+      const num = parsePct(value);
+      if (num == null || Math.abs(num) < 0.5) return "pct-flat";
       return num > 0 ? "pct-up" : "pct-down";
     }
     function pctCell(value) {
       const text = value ?? "";
-      return `<td class="num ${pctClass(text)}">${esc(text)}</td>`;
+      return `<td class="num ${pctClass(text)}"${sortAttr(parsePct(text))}>${esc(text)}</td>`;
     }
-    function header(cols, align) {
-      return "<thead><tr>" + cols.map((c, i) =>
-        `<th class="${align && align[i] === "end" ? "num" : ""}">${esc(c)}</th>`
-      ).join("") + "</tr></thead>";
+    function header(cols, align, sortable) {
+      return "<thead><tr>" + cols.map((c, i) => {
+        const isNum = align && align[i] === "end";
+        const cls = [isNum ? "num" : "", sortable ? "sortable" : ""].filter(Boolean).join(" ");
+        const extra = sortable
+          ? ` data-col="${i}" data-sort-type="${isNum ? "num" : "text"}" tabindex="0" aria-sort="none"`
+          : "";
+        return `<th class="${cls}"${extra}>${esc(c)}</th>`;
+      }).join("") + "</tr></thead>";
     }
-    function table(cols, rows, align) {
-      return `<table>${header(cols, align)}<tbody>${rows}</tbody></table>`;
+    function table(cols, rows, align, sortable = false) {
+      return `<table>${header(cols, align, sortable)}<tbody>${rows}</tbody></table>`;
+    }
+
+    const SORT_STORAGE_KEY = "ah-ledger:table-sort:v1";
+    const sortState = (() => {
+      try {
+        const raw = localStorage.getItem(SORT_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    })();
+    function persistSortState() {
+      try {
+        localStorage.setItem(SORT_STORAGE_KEY, JSON.stringify(sortState));
+      } catch {}
+    }
+    function isMissingSort(raw, type) {
+      if (raw == null) return true;
+      const s = String(raw).trim();
+      if (!s || s.toLowerCase() === "n/a" || s === "—" || s === "-") return true;
+      if (type === "num") return !Number.isFinite(Number(s));
+      return false;
+    }
+    function applyTableSort(wrap, colIdx, dir) {
+      const tbl = wrap.querySelector("table");
+      if (!tbl) return;
+      const ths = [...tbl.querySelectorAll("thead th.sortable")];
+      const targetTh = ths[colIdx];
+      if (!targetTh) return;
+      const type = targetTh.dataset.sortType || "text";
+      const tbody = tbl.querySelector("tbody");
+      if (!tbody) return;
+      const rows = [...tbody.querySelectorAll("tr")];
+      rows.sort((a, b) => {
+        const ca = a.children[colIdx];
+        const cb = b.children[colIdx];
+        const rawA = ca ? (ca.hasAttribute("data-sort") ? ca.getAttribute("data-sort") : ca.textContent.trim()) : "";
+        const rawB = cb ? (cb.hasAttribute("data-sort") ? cb.getAttribute("data-sort") : cb.textContent.trim()) : "";
+        const missA = isMissingSort(rawA, type);
+        const missB = isMissingSort(rawB, type);
+        if (missA && missB) return Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+        if (missA) return 1;
+        if (missB) return -1;
+        const cmp = type === "num"
+          ? Number(rawA) - Number(rawB)
+          : rawA.localeCompare(rawB, undefined, { sensitivity: "base" });
+        if (cmp === 0) return Number(a.dataset.origIdx) - Number(b.dataset.origIdx);
+        return dir === "asc" ? cmp : -cmp;
+      });
+      const frag = document.createDocumentFragment();
+      rows.forEach((tr) => frag.appendChild(tr));
+      tbody.appendChild(frag);
+      ths.forEach((th, idx) => {
+        const prevInd = th.querySelector(".sort-ind");
+        if (prevInd) prevInd.remove();
+        if (idx === colIdx) {
+          th.classList.add("sort-active");
+          th.setAttribute("aria-sort", dir === "asc" ? "ascending" : "descending");
+          const ind = document.createElement("span");
+          ind.className = "sort-ind";
+          ind.setAttribute("aria-hidden", "true");
+          ind.textContent = dir === "asc" ? "▲" : "▼";
+          th.appendChild(ind);
+        } else {
+          th.classList.remove("sort-active");
+          th.setAttribute("aria-sort", "none");
+        }
+      });
+    }
+    function renderSortableTable(wrapId, cols, rowsHtml, align) {
+      const wrap = document.getElementById(wrapId);
+      wrap.innerHTML = table(cols, rowsHtml, align, true);
+      const tbody = wrap.querySelector("tbody");
+      if (tbody) {
+        [...tbody.querySelectorAll("tr")].forEach((tr, i) => {
+          tr.dataset.origIdx = String(i);
+        });
+      }
+      const ths = [...wrap.querySelectorAll("thead th.sortable")];
+      const onActivate = (th) => {
+        const colIdx = Number(th.dataset.col);
+        const type = th.dataset.sortType || "text";
+        const cur = sortState[wrapId];
+        const dir = cur && cur.col === colIdx
+          ? (cur.dir === "asc" ? "desc" : "asc")
+          : (type === "num" ? "desc" : "asc");
+        sortState[wrapId] = { col: colIdx, dir };
+        persistSortState();
+        applyTableSort(wrap, colIdx, dir);
+      };
+      ths.forEach((th) => {
+        th.addEventListener("click", () => onActivate(th));
+        th.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            onActivate(th);
+          }
+        });
+      });
+      const saved = sortState[wrapId];
+      if (saved && Number.isInteger(saved.col) && saved.col >= 0 && saved.col < ths.length && (saved.dir === "asc" || saved.dir === "desc")) {
+        applyTableSort(wrap, saved.col, saved.dir);
+      }
     }
 
     function renderUpdated() {
@@ -387,9 +585,10 @@
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
       const goldRows = DATA.gold_hour.map((r) =>
-        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${cell(r.sales ?? "n/a", "num")}${cell(r.cast, "num")}${cell(r.batch_time, "num")}${cell(r.batch_profit)}${cell(r.gold_per_hour)}</tr>`
+        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${salesCell(r.sales)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
       ).join("");
-      document.getElementById("gold-table").innerHTML = table(
+      renderSortableTable(
+        "gold-table",
         ["recipe", "price", "sales/day", "cast time", "batch time", "batch profit", "g/hr"],
         goldRows,
         ["start", "end", "end", "end", "end", "end", "end"]
@@ -402,32 +601,36 @@
         `${cd.name.toLowerCase()} is a ${cd.cast} craft with a ${cd.cooldown} cooldown, so it has no batch g/hr. profit per cooldown is ${cd.profit.text}, after the ${ahCutPct} ah cut.`
       ).join(" ");
 
-      document.getElementById("buy-table").innerHTML = table(
+      renderSortableTable(
+        "buy-table",
         ["reagent", "signal", "current", "sales/day", "listed", "target", "max buy", "vendor"],
         DATA.buy_signals.map((r) =>
-          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${cell(r.current)}${cell(r.sales ?? "n/a", "num")}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
+          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${cell(r.current)}${salesCell(r.sales)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
         ).join(""),
         ["start", "start", "end", "end", "end", "end", "end", "end"]
       );
-      document.getElementById("buy-history-table").innerHTML = table(
+      renderSortableTable(
+        "buy-history-table",
         ["reagent", "current", "sales/day", "24h median", "vs 24h", "24h snaps", "7d median", "vs 7d"],
         DATA.buy_history.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${cell(r.sales ?? "n/a", "num")}${cell(r.median_24h)}${pctCell(r.vs_24h)}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${pctCell(r.vs_7d ?? "")}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${salesCell(r.sales)}${cell(r.median_24h)}${pctCell(r.vs_24h)}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${pctCell(r.vs_7d ?? "")}</tr>`
         ).join(""),
         ["start", "end", "end", "end", "end", "end", "end", "end"]
       );
 
-      document.getElementById("alchemy-table").innerHTML = table(
+      renderSortableTable(
+        "alchemy-table",
         ["recipe", "price", "sales/day", "mats", "reagent cost", "margin/craft (after 5%)"],
         DATA.alchemy.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}<td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.margin_craft)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}<td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.margin_craft)}</tr>`
         ).join(""),
         ["start", "end", "end", "start", "end", "end"]
       );
-      document.getElementById("cooking-table").innerHTML = table(
+      renderSortableTable(
+        "cooking-table",
         ["recipe", "price", "sales/day", "mats", "exp. yield", "reagent cost", "margin/craft (after 5%)", "margin/item (after 5%)"],
         DATA.cooking.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}<td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}<td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
         ).join(""),
         ["start", "end", "end", "start", "end", "end", "end", "end"]
       );
@@ -440,15 +643,15 @@
         : ["start","end","end","end","end","end","end","end","end","end"];
       function priceRows(list, vendor) {
         return list.map((r) => {
-          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}${cell(r.median)}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${pctCell(r.change_24h)}${pctCell(r.change_7d)}${cell(r.listed, "num")}`;
+          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}${cell(r.median)}${rangeMoneyCell(r.today_high)}${rangeMoneyCell(r.today_low)}${pctCell(r.change_24h)}${pctCell(r.change_7d)}${cell(r.listed, "num")}`;
           if (vendor) html += `${cell(r.vendor)}${cell(r.used_in)}`;
-          html += `${cell(r.observed, "num")}</tr>`;
+          html += `${obsCell(r.observed)}</tr>`;
           return html;
         }).join("");
       }
-      document.getElementById("crafted-table").innerHTML = table(priceCols(false), priceRows(DATA.crafted, false), priceAlign(false));
-      document.getElementById("reagent-table").innerHTML = table(priceCols(true), priceRows(DATA.reagents, true), priceAlign(true));
-      document.getElementById("tracked-table").innerHTML = table(priceCols(false), priceRows(DATA.tracked, false), priceAlign(false));
+      renderSortableTable("crafted-table", priceCols(false), priceRows(DATA.crafted, false), priceAlign(false));
+      renderSortableTable("reagent-table", priceCols(true), priceRows(DATA.reagents, true), priceAlign(true));
+      renderSortableTable("tracked-table", priceCols(false), priceRows(DATA.tracked, false), priceAlign(false));
 
       const cap = DATA.meta;
       const winDays = cap.chart_window_days || 14;
@@ -773,10 +976,11 @@
         if (b.price_sort == null) return -1;
         return b.price_sort - a.price_sort;
       });
-      document.getElementById("herb-table").innerHTML = table(
+      renderSortableTable(
+        "herb-table",
         ["herb", "skill", "farm value", "min buyout", "sales/day", "median", "listed", "today high", "today low", "24h", "7d"],
         rows.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value)}${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}${cell(r.median)}${cell(r.listed, "num")}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${pctCell(r.change_24h)}${pctCell(r.change_7d)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value, null, r.farm_sort ?? (r.farm_value && r.farm_value.copper))}${cell(r.min_buyout)}${salesCell(r.sales, r.sales_num)}${cell(r.median)}${cell(r.listed, "num")}${rangeMoneyCell(r.today_high)}${rangeMoneyCell(r.today_low)}${pctCell(r.change_24h)}${pctCell(r.change_7d)}</tr>`
         ).join(""),
         ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
@@ -800,12 +1004,16 @@
     document.getElementById("tab-herbs").onclick = () => { showTab("herbs", true); renderHerbs(herbSort); };
     document.getElementById("sort-farm").onclick = () => {
       herbSort = "farm";
+      delete sortState["herb-table"];
+      persistSortState();
       document.getElementById("sort-farm").setAttribute("aria-selected", "true");
       document.getElementById("sort-price").setAttribute("aria-selected", "false");
       renderHerbs("farm");
     };
     document.getElementById("sort-price").onclick = () => {
       herbSort = "price";
+      delete sortState["herb-table"];
+      persistSortState();
       document.getElementById("sort-farm").setAttribute("aria-selected", "false");
       document.getElementById("sort-price").setAttribute("aria-selected", "true");
       renderHerbs("price");

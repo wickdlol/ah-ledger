@@ -1,0 +1,88 @@
+name: Refresh AH Ledger
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pull prices and build the site
+        run: python3 scrape.py
+
+      - name: Commit new prices and site
+        run: |
+          if ! python3 -c "import json,sys; sys.exit(0 if json.load(open('run.json')).get('appended',0)>0 else 1)"; then
+            echo "no new price rows; skipping commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.csv docs/index.html docs/data.json
+          if git diff --cached --quiet; then
+            echo "index already matches; nothing to commit"
+            exit 0
+          fi
+          APPENDED=$(python3 -c "import json; print(json.load(open('run.json'))['appended'])")
+          OBSERVED=$(python3 -c "import json; print(json.load(open('run.json')).get('latestObservedParis') or '')")
+          git commit -m "ah snapshot: appended ${APPENDED} rows (${OBSERVED})"
+          git push
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Post alerts
+        env:
+          AH_ALERT_WEBHOOK_URL: ${{ secrets.AH_ALERT_WEBHOOK_URL }}
+          AH_ALERT_WEBHOOK_KEY: ${{ secrets.AH_ALERT_WEBHOOK_KEY }}
+        run: |
+          if [ -z "$AH_ALERT_WEBHOOK_URL" ]; then
+            echo "AH_ALERT_WEBHOOK_URL is not set; skipping alerts"
+            exit 0
+          fi
+          if [ ! -f alerts.json ]; then
+            echo "no alerts.json; skipping"
+            exit 0
+          fi
+          COUNT=$(python3 -c "import json; print(len(json.load(open('alerts.json')).get('alerts') or []))")
+          if [ "$COUNT" = "0" ]; then
+            echo "no alerts this run"
+            exit 0
+          fi
+          echo "posting $COUNT alert(s)"
+          ARGS=(-sS -X POST "$AH_ALERT_WEBHOOK_URL" -H "Content-Type: application/json" --data-binary @alerts.json)
+          if [ -n "$AH_ALERT_WEBHOOK_KEY" ]; then
+            ARGS+=(-H "X-Webhook-Key: $AH_ALERT_WEBHOOK_KEY")
+          fi
+          curl "${ARGS[@]}"

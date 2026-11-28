@@ -17,7 +17,7 @@ All ledger math from the original helper is preserved:
   alerts: 20% move vs 24h median; pure herbs are silent when
   herb_alerts is reagent_herbs_only
 
-Writes site/index.html and site/data.json, plus run.json and alerts.json
+Writes docs/index.html and docs/data.json, plus run.json and alerts.json
 for the GitHub Actions workflow. Does not touch the Cursor canvas or the
 box-side routine.
 
@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parent
 WATCHLIST_PATH = ROOT / "watchlist.json"
 PRICES_PATH = ROOT / "prices.csv"
 LAST_TOOLTIP_PATH = ROOT / "last-tooltip.json"
-SITE_DIR = ROOT / "site"
+SITE_DIR = ROOT / "docs"
 TEMPLATE_PATH = ROOT / "site_template.html"
 RUN_PATH = ROOT / "run.json"
 ALERTS_PATH = ROOT / "alerts.json"

@@ -124,6 +124,14 @@
       "vendor": false
     },
     {
+      "id": 13932,
+      "name": "Poached Sunscale Salmon",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
       "id": 8845,
       "name": "Ghost Mushroom",
       "role": "reagent",
@@ -452,6 +460,18 @@
       ],
       "qty": {
         "Savory Turtle Stew": 3
+      },
+      "vendor": false
+    },
+    {
+      "id": 13760,
+      "name": "Raw Sunscale Salmon",
+      "role": "reagent",
+      "used_in": [
+        "Poached Sunscale Salmon"
+      ],
+      "qty": {
+        "Poached Sunscale Salmon": 1
       },
       "vendor": false
     },
@@ -980,6 +1000,19 @@
           "id": 3713,
           "name": "Soothing Spices",
           "qty": 3
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Poached Sunscale Salmon": {
+      "id": 13932,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13760,
+          "name": "Raw Sunscale Salmon",
+          "qty": 1
         }
       ],
       "profession": "cooking",

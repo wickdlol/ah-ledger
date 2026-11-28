@@ -2,7 +2,7 @@ name: Refresh AH Ledger
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -30,39 +31,49 @@ jobs:
           python-version: "3.12"
 
       - name: Pull prices and build the site
-        run: python3 scrape.py
-
-      - name: Commit new prices and site
+        id: scrape
         run: |
-          if ! python3 -c "import json,sys; sys.exit(0 if json.load(open('run.json')).get('appended',0)>0 else 1)"; then
-            echo "no new price rows; skipping commit"
-            exit 0
-          fi
+          python3 scrape.py
+          APPENDED=$(python3 -c "import json; print(json.load(open('run.json')).get('appended', 0))")
+          echo "appended=${APPENDED}" >> "$GITHUB_OUTPUT"
+
+      - name: Commit new prices
+        if: ${{ steps.scrape.outputs.appended != '0' }}
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prices.csv docs/index.html docs/data.json
+          git add prices.csv
           if git diff --cached --quiet; then
-            echo "index already matches; nothing to commit"
+            echo "prices.csv already matches; nothing to commit"
             exit 0
           fi
           APPENDED=$(python3 -c "import json; print(json.load(open('run.json'))['appended'])")
           OBSERVED=$(python3 -c "import json; print(json.load(open('run.json')).get('latestObservedParis') or '')")
           git commit -m "ah snapshot: appended ${APPENDED} rows (${OBSERVED})"
-          git push
+          if ! git push; then
+            git checkout -- docs/index.html docs/data.json
+            git pull --rebase origin "${GITHUB_REF_NAME:-main}"
+            git push
+            python3 scrape.py --margins-only
+          fi
 
       - name: Configure Pages
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.scrape.outputs.appended != '0' }}
         uses: actions/configure-pages@v5
 
       - name: Upload site
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.scrape.outputs.appended != '0' }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.scrape.outputs.appended != '0' }}
         uses: actions/deploy-pages@v4
 
       - name: Post alerts
+        if: ${{ !cancelled() && steps.scrape.outcome == 'success' }}
         env:
           AH_ALERT_WEBHOOK_URL: ${{ secrets.AH_ALERT_WEBHOOK_URL }}
           AH_ALERT_WEBHOOK_KEY: ${{ secrets.AH_ALERT_WEBHOOK_KEY }}
@@ -81,7 +92,7 @@ jobs:
             exit 0
           fi
           echo "posting $COUNT alert(s)"
-          ARGS=(-sS -X POST "$AH_ALERT_WEBHOOK_URL" -H "Content-Type: application/json" --data-binary @alerts.json)
+          ARGS=(-sS --fail --connect-timeout 10 --max-time 15 -o /dev/null -X POST "$AH_ALERT_WEBHOOK_URL" -H "Content-Type: application/json" --data-binary @alerts.json)
           if [ -n "$AH_ALERT_WEBHOOK_KEY" ]; then
             ARGS+=(-H "X-Webhook-Key: $AH_ALERT_WEBHOOK_KEY")
           fi

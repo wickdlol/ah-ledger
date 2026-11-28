@@ -146,6 +146,9 @@
     .good { color: var(--good); }
     .bad { color: var(--bad); }
     .buy { color: var(--good); font-weight: 650; }
+    .pct-up { color: #4ade80; }
+    .pct-down { color: #f87171; }
+    .pct-flat { color: var(--muted); }
     select {
       background: var(--chip);
       color: var(--ink);
@@ -332,6 +335,19 @@
       const klass = [cls === "num" || isMoney ? "num" : "", tone].filter(Boolean).join(" ");
       return `<td class="${esc(klass)}">${esc(text)}</td>`;
     }
+    function pctClass(value) {
+      const raw = String(value ?? "").trim();
+      if (!raw || raw.toLowerCase() === "n/a") return "pct-flat";
+      const match = raw.match(/^([+-]?\d+(?:\.\d+)?)%$/);
+      if (!match) return "pct-flat";
+      const num = Number(match[1]);
+      if (!Number.isFinite(num) || Math.abs(num) < 0.5) return "pct-flat";
+      return num > 0 ? "pct-up" : "pct-down";
+    }
+    function pctCell(value) {
+      const text = value ?? "";
+      return `<td class="num ${pctClass(text)}">${esc(text)}</td>`;
+    }
     function header(cols, align) {
       return "<thead><tr>" + cols.map((c, i) =>
         `<th class="${align && align[i] === "end" ? "num" : ""}">${esc(c)}</th>`
@@ -396,7 +412,7 @@
       document.getElementById("buy-history-table").innerHTML = table(
         ["reagent", "current", "sales/day", "24h median", "vs 24h", "24h snaps", "7d median", "vs 7d"],
         DATA.buy_history.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${cell(r.sales ?? "n/a", "num")}${cell(r.median_24h)}${cell(r.vs_24h, "num")}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${cell(r.vs_7d ?? "", "num")}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${cell(r.sales ?? "n/a", "num")}${cell(r.median_24h)}${pctCell(r.vs_24h)}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${pctCell(r.vs_7d ?? "")}</tr>`
         ).join(""),
         ["start", "end", "end", "end", "end", "end", "end", "end"]
       );
@@ -424,7 +440,7 @@
         : ["start","end","end","end","end","end","end","end","end","end"];
       function priceRows(list, vendor) {
         return list.map((r) => {
-          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}${cell(r.median)}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${cell(r.change_24h, "num")}${cell(r.change_7d, "num")}${cell(r.listed, "num")}`;
+          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}${cell(r.median)}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${pctCell(r.change_24h)}${pctCell(r.change_7d)}${cell(r.listed, "num")}`;
           if (vendor) html += `${cell(r.vendor)}${cell(r.used_in)}`;
           html += `${cell(r.observed, "num")}</tr>`;
           return html;
@@ -760,7 +776,7 @@
       document.getElementById("herb-table").innerHTML = table(
         ["herb", "skill", "farm value", "min buyout", "sales/day", "median", "listed", "today high", "today low", "24h", "7d"],
         rows.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value)}${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}${cell(r.median)}${cell(r.listed, "num")}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${cell(r.change_24h, "num")}${cell(r.change_7d, "num")}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value)}${cell(r.min_buyout)}${cell(r.sales ?? "n/a", "num")}${cell(r.median)}${cell(r.listed, "num")}${cell(r.today_high, "num")}${cell(r.today_low, "num")}${pctCell(r.change_24h)}${pctCell(r.change_7d)}</tr>`
         ).join(""),
         ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
       );

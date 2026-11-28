@@ -396,6 +396,7 @@ def margins(
         margin_craft = None if sell is None or cost is None else profit_per_craft(sell, yld, cost, settings)
         margin_item = None if margin_craft is None or yld == 0 else margin_craft / as_fraction(yld)
         entry = {
+            "id": int(recipe["id"]),
             "name": name,
             "profession": recipe.get("profession") or "alchemy",
             "expected_yield": yld,
@@ -440,6 +441,38 @@ def current_quantity(item_id: int, priced: dict[int, dict], current: str | None)
     if row is None or not current or row.get("observedAt") != current:
         return None
     return csv_number(row.get("quantity"))
+
+
+def latest_sales_per_day(
+    item_id: int,
+    priced: dict[int, dict],
+    current: str | None = None,
+    rows_by_id: dict[int, list[dict]] | None = None,
+) -> float | None:
+    snap = priced.get(int(item_id))
+    if snap and (not current or snap.get("observedAt") == current):
+        val = csv_number(snap.get("salesPerDay"), "float")
+        if val is not None:
+            return val
+    if rows_by_id is not None:
+        best_ts: float | None = None
+        best_val: float | None = None
+        for row in rows_by_id.get(int(item_id), []):
+            val = csv_number(row.get("salesPerDay"), "float")
+            if val is None:
+                continue
+            if current and row.get("observedAt") == current:
+                return val
+            dt = row_time(row)
+            ts = dt.timestamp() if dt is not None else float("-inf")
+            if best_ts is None or ts >= best_ts:
+                best_ts = ts
+                best_val = val
+        if best_val is not None:
+            return best_val
+    if snap:
+        return csv_number(snap.get("salesPerDay"), "float")
+    return None
 
 
 def window_buyouts(
@@ -919,6 +952,18 @@ def format_sales(value) -> str:
     return f"{number:.1f}"
 
 
+def format_sales_day(value) -> str:
+    if value is None:
+        return "n/a"
+    number = float(value)
+    if number < 10:
+        rounded = round(number, 1)
+        if rounded >= 10 or rounded.is_integer():
+            return f"{int(rounded)}/day"
+        return f"{rounded:.1f}/day"
+    return f"{half_up(number)}/day"
+
+
 def format_pct(value: Fraction | float | None) -> str:
     if value is None:
         return ""
@@ -1212,7 +1257,7 @@ def price_table(
             "change_24h": change_pct(rows, item_id, 24, rows_by_id=rows_by_id),
             "change_7d": change_pct(rows, item_id, 168, rows_by_id=rows_by_id),
             "listed": "n/a" if not snap or snap.get("quantity") in ("", None) else str(csv_number(snap["quantity"])),
-            "sales": format_sales(csv_number(snap.get("salesPerDay"), "float") if snap else None) if snap else "n/a",
+            "sales": format_sales_day(latest_sales_per_day(item_id, priced, rows_by_id=rows_by_id)),
             "observed": format_paris_short(snap.get("observedAt") if snap else None),
         }
         if with_vendor:
@@ -1262,9 +1307,11 @@ def build_dashboard(
     gold_rows = []
     cooldown_recipes = []
     for entry in report:
+        rec_sales = format_sales_day(latest_sales_per_day(entry["id"], priced, current, rows_by_id))
         rec = {
             "name": entry["name"],
             "price": money(entry["min_buyout"]),
+            "sales": rec_sales,
             "cast": format_duration(entry.get("cast_time_seconds")),
             "batch_time": format_duration(entry.get("batch_time_seconds")) if entry.get("batch_time_seconds") else "",
             "batch_profit": tone_money(entry["batch_profit"]) if entry.get("batch_profit") is not None else {"copper": None, "text": "", "tone": ""},
@@ -1304,11 +1351,13 @@ def build_dashboard(
             tone = "good"
         else:
             tone = ""
+        row_sales = format_sales_day(latest_sales_per_day(row["id"], priced, current, rows_by_id))
         buy_rows.append({
             "name": row["name"],
             "signal": sig,
             "tone": tone,
             "current": money_blank(row["current"]),
+            "sales": row_sales,
             "listed": "" if row["listed"] is None else str(row["listed"]),
             "target": money_blank(row["target"]),
             "max_buy": money_blank(row["max_buy"]),
@@ -1319,6 +1368,7 @@ def build_dashboard(
         history_rows.append({
             "name": row["name"],
             "current": money_blank(row["current"]),
+            "sales": row_sales,
             "median_24h": money_blank(row["median_24h"]),
             "vs_24h": format_pct(row["vs_24h"]),
             "snapshots": snaps_24h,
@@ -1330,6 +1380,7 @@ def build_dashboard(
 
     alchemy, cooking = [], []
     for entry in report:
+        rec_sales = format_sales_day(latest_sales_per_day(entry["id"], priced, current, rows_by_id))
         if entry["profession"] == "cooking":
             cooking.append({
                 "name": entry["name"],
@@ -1337,6 +1388,7 @@ def build_dashboard(
                 "yield": str(entry["expected_yield"]),
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
+                "sales": rec_sales,
                 "margin_craft": tone_money(entry["margin_per_craft"]),
                 "margin_item": tone_money(entry["margin_per_item"]),
             })
@@ -1346,6 +1398,7 @@ def build_dashboard(
                 "mats": entry["mats"],
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
+                "sales": rec_sales,
                 "margin_craft": tone_money(entry["margin_per_craft"]),
             })
 
@@ -1364,7 +1417,7 @@ def build_dashboard(
             "median": money_blank(row["median"]),
             "median_sort": row["median"],
             "listed": "" if row["listed"] is None else str(row["listed"]),
-            "sales": "" if row["sales"] is None else format_sales(row["sales"]),
+            "sales": format_sales_day(row["sales"]),
             "sales_num": row["sales"],
             "listed_num": row["listed"],
             "today_high": range_cell(today_row, "high"),
@@ -1381,6 +1434,11 @@ def build_dashboard(
             if item_id is not None
             else None
         )
+        missing_sales = (
+            latest_sales_per_day(item_id, priced, current, rows_by_id)
+            if item_id is not None
+            else None
+        )
         herb_payload.append({
             "id": item_id,
             "name": name,
@@ -1392,8 +1450,8 @@ def build_dashboard(
             "median": money_blank(None),
             "median_sort": None,
             "listed": "",
-            "sales": "",
-            "sales_num": None,
+            "sales": format_sales_day(missing_sales),
+            "sales_num": missing_sales,
             "listed_num": None,
             "today_high": range_cell(today_row, "high"),
             "today_low": range_cell(today_row, "low"),

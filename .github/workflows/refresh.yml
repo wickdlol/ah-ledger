@@ -3,9 +3,13 @@ name: Refresh AH Ledger
 on:
   schedule:
     - cron: "7,37 * * * *"
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
   pages: write
   id-token: write
@@ -18,9 +22,9 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      should_deploy: ${{ steps.scrape.outputs.should_deploy }}
+      uploaded: ${{ steps.upload.outcome == 'success' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,6 +40,11 @@ jobs:
           python3 scrape.py
           APPENDED=$(python3 -c "import json; print(json.load(open('run.json')).get('appended', 0))")
           echo "appended=${APPENDED}" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_EVENT_NAME}" != "schedule" ] || [ "${APPENDED}" != "0" ]; then
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Commit new prices
         if: ${{ steps.scrape.outputs.appended != '0' }}
@@ -58,19 +67,15 @@ jobs:
           fi
 
       - name: Configure Pages
-        if: ${{ github.event_name == 'workflow_dispatch' || steps.scrape.outputs.appended != '0' }}
+        if: ${{ steps.scrape.outputs.should_deploy == 'true' }}
         uses: actions/configure-pages@v5
 
       - name: Upload site
-        if: ${{ github.event_name == 'workflow_dispatch' || steps.scrape.outputs.appended != '0' }}
+        id: upload
+        if: ${{ steps.scrape.outputs.should_deploy == 'true' }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        if: ${{ github.event_name == 'workflow_dispatch' || steps.scrape.outputs.appended != '0' }}
-        uses: actions/deploy-pages@v4
 
       - name: Post alerts
         if: ${{ !cancelled() && steps.scrape.outcome == 'success' }}
@@ -97,3 +102,33 @@ jobs:
             ARGS+=(-H "X-Webhook-Key: $AH_ALERT_WEBHOOK_KEY")
           fi
           curl "${ARGS[@]}"
+
+  deploy:
+    needs: refresh
+    if: ${{ always() && !cancelled() && needs.refresh.outputs.should_deploy == 'true' && needs.refresh.outputs.uploaded == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Wait for Pages artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in 1 2 3 4 5 6; do
+            COUNT=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?name=github-pages" \
+              | python3 -c "import json,sys; print(int(json.load(sys.stdin).get('total_count') or 0))" 2>/dev/null || echo 0)
+            if [ "$COUNT" -ge 1 ]; then
+              echo "github-pages artifact is visible (count=$COUNT)"
+              exit 0
+            fi
+            echo "waiting for github-pages artifact to become visible (attempt $i/6)..."
+            sleep 5
+          done
+          echo "artifact still not listed after waiting; proceeding to deploy-pages"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

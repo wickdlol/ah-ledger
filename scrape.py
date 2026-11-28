@@ -1264,6 +1264,7 @@ def build_dashboard(
     for entry in report:
         rec = {
             "name": entry["name"],
+            "price": money(entry["min_buyout"]),
             "cast": format_duration(entry.get("cast_time_seconds")),
             "batch_time": format_duration(entry.get("batch_time_seconds")) if entry.get("batch_time_seconds") else "",
             "batch_profit": tone_money(entry["batch_profit"]) if entry.get("batch_profit") is not None else {"copper": None, "text": "", "tone": ""},

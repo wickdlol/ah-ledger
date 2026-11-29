@@ -604,9 +604,12 @@
       if (num == null || Math.abs(num) < 0.5) return "pct-flat";
       return num > 0 ? "pct-up" : "pct-down";
     }
-    function pctCell(value) {
+    const SALES_7D_NA_TITLE = "needs at least 24h of history";
+    function pctCell(value, naTitle = "") {
       const text = value ?? "";
-      return `<td class="num ${pctClass(text)}"${sortAttr(parsePct(text))}>${esc(text)}</td>`;
+      const isNa = String(text).trim().toLowerCase() === "n/a";
+      const titleAttr = isNa && naTitle ? ` title="${esc(naTitle)}"` : "";
+      return `<td class="num ${pctClass(text)}"${sortAttr(parsePct(text))}${titleAttr}>${esc(text)}</td>`;
     }
     function header(cols, align, sortable) {
       return "<thead><tr>" + cols.map((c, i) => {
@@ -756,13 +759,13 @@
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
       const goldRows = DATA.gold_hour.map((r) =>
-        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${salesCell(r.sales)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
+        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
       ).join("");
       renderSortableTable(
         "gold-table",
-        ["recipe", "price", "sales/day", "cast time", "batch time", "batch profit", "profit/item", "g/hr"],
+        ["recipe", "price", "sales/day", "sales 7d", "cast time", "batch time", "batch profit", "profit/item", "g/hr"],
         goldRows,
-        ["start", "end", "end", "end", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
       const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
         ? DATA.cooldown_recipes
@@ -774,47 +777,47 @@
 
       renderSortableTable(
         "buy-table",
-        ["reagent", "signal", "current", "sales/day", "listed", "target", "max buy", "vendor"],
+        ["reagent", "signal", "current", "sales/day", "sales 7d", "listed", "target", "max buy", "vendor"],
         DATA.buy_signals.map((r) =>
-          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${cell(r.current)}${salesCell(r.sales)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
+          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${cell(r.current)}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
         ).join(""),
-        ["start", "start", "end", "end", "end", "end", "end", "end"]
+        ["start", "start", "end", "end", "end", "end", "end", "end", "end"]
       );
       renderSortableTable(
         "buy-history-table",
-        ["reagent", "current", "sales/day", "24h median", "vs 24h", "24h snaps", "7d median", "vs 7d"],
+        ["reagent", "current", "sales/day", "sales 7d", "24h median", "vs 24h", "24h snaps", "7d median", "vs 7d"],
         DATA.buy_history.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${salesCell(r.sales)}${cell(r.median_24h)}${pctCell(r.vs_24h)}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${pctCell(r.vs_7d ?? "")}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.current)}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${cell(r.median_24h)}${pctCell(r.vs_24h)}${cell(r.snapshots_24h ?? r.snapshots, "num")}${cell(r.median_7d ?? { copper: null, text: "" })}${pctCell(r.vs_7d ?? "")}</tr>`
         ).join(""),
-        ["start", "end", "end", "end", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
 
       renderSortableTable(
         "alchemy-table",
-        ["recipe", "price", "sales/day", "mats", "reagent cost", "margin/craft (after 5%)"],
+        ["recipe", "price", "sales/day", "sales 7d", "mats", "reagent cost", "margin/craft (after 5%)"],
         DATA.alchemy.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}<td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.margin_craft)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}<td>${esc(r.mats)}</td>${cell(r.cost)}${cell(r.margin_craft)}</tr>`
         ).join(""),
-        ["start", "end", "end", "start", "end", "end"]
+        ["start", "end", "end", "end", "start", "end", "end"]
       );
       renderSortableTable(
         "cooking-table",
-        ["recipe", "price", "sales/day", "mats", "exp. yield", "reagent cost", "margin/craft (after 5%)", "margin/item (after 5%)"],
+        ["recipe", "price", "sales/day", "sales 7d", "mats", "exp. yield", "reagent cost", "margin/craft (after 5%)", "margin/item (after 5%)"],
         DATA.cooking.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}<td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}<td>${esc(r.mats)}</td>${cell(r.yield, "num")}${cell(r.cost)}${cell(r.margin_craft)}${cell(r.margin_item)}</tr>`
         ).join(""),
-        ["start", "end", "end", "start", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "start", "end", "end", "end", "end"]
       );
 
       const priceCols = (vendor) => vendor
-        ? ["item", "min buyout", "sales/day", "median", "today high", "today low", "24h", "7d", "listed", "vendor", "used in", "observed"]
-        : ["item", "min buyout", "sales/day", "median", "today high", "today low", "24h", "7d", "listed", "observed"];
+        ? ["item", "min buyout", "sales/day", "sales 7d", "median", "today high", "today low", "24h", "7d", "listed", "vendor", "used in", "observed"]
+        : ["item", "min buyout", "sales/day", "sales 7d", "median", "today high", "today low", "24h", "7d", "listed", "observed"];
       const priceAlign = (vendor) => vendor
-        ? ["start","end","end","end","end","end","end","end","end","start","start","end"]
-        : ["start","end","end","end","end","end","end","end","end","end"];
+        ? ["start","end","end","end","end","end","end","end","end","end","start","start","end"]
+        : ["start","end","end","end","end","end","end","end","end","end","end"];
       function priceRows(list, vendor) {
         return list.map((r) => {
-          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}${cell(r.median)}${rangeMoneyCell(r.today_high)}${rangeMoneyCell(r.today_low)}${pctCell(r.change_24h)}${pctCell(r.change_7d)}${cell(r.listed, "num")}`;
+          let html = `<tr><td>${esc(r.name)}</td>${cell(r.min_buyout)}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${cell(r.median)}${rangeMoneyCell(r.today_high)}${rangeMoneyCell(r.today_low)}${pctCell(r.change_24h)}${pctCell(r.change_7d)}${cell(r.listed, "num")}`;
           if (vendor) html += `${cell(r.vendor)}${cell(r.used_in)}`;
           html += `${obsCell(r.observed)}</tr>`;
           return html;
@@ -1149,11 +1152,11 @@
       });
       renderSortableTable(
         "herb-table",
-        ["herb", "skill", "farm value", "min buyout", "sales/day", "median", "listed", "today high", "today low", "24h", "7d"],
+        ["herb", "skill", "farm value", "min buyout", "sales/day", "sales 7d", "median", "listed", "today high", "today low", "24h", "7d"],
         rows.map((r) =>
-          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value, null, r.farm_sort ?? (r.farm_value && r.farm_value.copper))}${cell(r.min_buyout)}${salesCell(r.sales, r.sales_num)}${cell(r.median)}${cell(r.listed, "num")}${rangeMoneyCell(r.today_high)}${rangeMoneyCell(r.today_low)}${pctCell(r.change_24h)}${pctCell(r.change_7d)}</tr>`
+          `<tr><td>${esc(r.name)}</td>${cell(r.skill == null ? "" : String(r.skill), "num")}${cell(r.farm_value, null, r.farm_sort ?? (r.farm_value && r.farm_value.copper))}${cell(r.min_buyout)}${salesCell(r.sales, r.sales_num)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${cell(r.median)}${cell(r.listed, "num")}${rangeMoneyCell(r.today_high)}${rangeMoneyCell(r.today_low)}${pctCell(r.change_24h)}${pctCell(r.change_7d)}</tr>`
         ).join(""),
-        ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
     }
 

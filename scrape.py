@@ -1132,6 +1132,47 @@ def change_pct(
     return format_pct(pct)
 
 
+def sales_trend_7d(
+    rows: list[dict],
+    item_id: int,
+    *,
+    rows_by_id: dict[int, list[dict]] | None = None,
+    min_hours: float = 24.0,
+) -> str:
+    """Pct change of latest salesPerDay vs median of prior 7 days (deduped by observedAt, excl. latest)."""
+    item_rows = rows_by_id.get(int(item_id), []) if rows_by_id is not None else rows
+    by_obs: dict[str, tuple[float, float]] = {}
+    for row in item_rows:
+        if rows_by_id is None and int(row["item_id"]) != int(item_id):
+            continue
+        obs = row.get("observedAt")
+        if not obs:
+            continue
+        val = csv_number(row.get("salesPerDay"), "float")
+        if val is None:
+            continue
+        dt = parse_observed(obs)
+        if dt is None:
+            continue
+        by_obs[str(obs)] = (dt.timestamp(), val)
+    if len(by_obs) < 2:
+        return "n/a"
+    snaps = sorted(by_obs.values(), key=lambda pair: pair[0])
+    latest_ts, latest_val = snaps[-1]
+    cutoff = latest_ts - 7 * 86400
+    prior = [(ts, val) for ts, val in snaps[:-1] if cutoff <= ts < latest_ts]
+    if not prior or (latest_ts - prior[0][0]) < min_hours * 3600:
+        return "n/a"
+    ordered = sorted(as_fraction(val) for _, val in prior)
+    n = len(ordered)
+    mid = n // 2
+    med = ordered[mid] if n % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+    if med <= 0:
+        return "n/a"
+    pct = (as_fraction(latest_val) - med) / med * 100
+    return format_pct(pct)
+
+
 def last_seven_days(
     rows: list[dict],
     item_id: int,
@@ -1258,6 +1299,7 @@ def price_table(
             "change_7d": change_pct(rows, item_id, 168, rows_by_id=rows_by_id),
             "listed": "n/a" if not snap or snap.get("quantity") in ("", None) else str(csv_number(snap["quantity"])),
             "sales": format_sales_day(latest_sales_per_day(item_id, priced, rows_by_id=rows_by_id)),
+            "sales_7d": sales_trend_7d(rows, item_id, rows_by_id=rows_by_id),
             "observed": format_paris_short(snap.get("observedAt") if snap else None),
         }
         if with_vendor:
@@ -1308,10 +1350,12 @@ def build_dashboard(
     cooldown_recipes = []
     for entry in report:
         rec_sales = format_sales_day(latest_sales_per_day(entry["id"], priced, current, rows_by_id))
+        rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
         rec = {
             "name": entry["name"],
             "price": money(entry["min_buyout"]),
             "sales": rec_sales,
+            "sales_7d": rec_sales_7d,
             "cast": format_duration(entry.get("cast_time_seconds")),
             "batch_time": format_duration(entry.get("batch_time_seconds")) if entry.get("batch_time_seconds") else "",
             "batch_profit": tone_money(entry["batch_profit"]) if entry.get("batch_profit") is not None else {"copper": None, "text": "", "tone": ""},
@@ -1354,12 +1398,14 @@ def build_dashboard(
         else:
             tone = ""
         row_sales = format_sales_day(latest_sales_per_day(row["id"], priced, current, rows_by_id))
+        row_sales_7d = sales_trend_7d(rows, row["id"], rows_by_id=rows_by_id)
         buy_rows.append({
             "name": row["name"],
             "signal": sig,
             "tone": tone,
             "current": money_blank(row["current"]),
             "sales": row_sales,
+            "sales_7d": row_sales_7d,
             "listed": "" if row["listed"] is None else str(row["listed"]),
             "target": money_blank(row["target"]),
             "max_buy": money_blank(row["max_buy"]),
@@ -1371,6 +1417,7 @@ def build_dashboard(
             "name": row["name"],
             "current": money_blank(row["current"]),
             "sales": row_sales,
+            "sales_7d": row_sales_7d,
             "median_24h": money_blank(row["median_24h"]),
             "vs_24h": format_pct(row["vs_24h"]),
             "snapshots": snaps_24h,
@@ -1383,6 +1430,7 @@ def build_dashboard(
     alchemy, cooking = [], []
     for entry in report:
         rec_sales = format_sales_day(latest_sales_per_day(entry["id"], priced, current, rows_by_id))
+        rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
         if entry["profession"] == "cooking":
             cooking.append({
                 "name": entry["name"],
@@ -1391,6 +1439,7 @@ def build_dashboard(
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
                 "sales": rec_sales,
+                "sales_7d": rec_sales_7d,
                 "margin_craft": tone_money(entry["margin_per_craft"]),
                 "margin_item": tone_money(entry["margin_per_item"]),
             })
@@ -1401,6 +1450,7 @@ def build_dashboard(
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
                 "sales": rec_sales,
+                "sales_7d": rec_sales_7d,
                 "margin_craft": tone_money(entry["margin_per_craft"]),
             })
 
@@ -1420,6 +1470,7 @@ def build_dashboard(
             "median_sort": row["median"],
             "listed": "" if row["listed"] is None else str(row["listed"]),
             "sales": format_sales_day(row["sales"]),
+            "sales_7d": sales_trend_7d(rows, item_id, rows_by_id=rows_by_id),
             "sales_num": row["sales"],
             "listed_num": row["listed"],
             "today_high": range_cell(today_row, "high"),
@@ -1441,6 +1492,11 @@ def build_dashboard(
             if item_id is not None
             else None
         )
+        missing_sales_7d = (
+            sales_trend_7d(rows, item_id, rows_by_id=rows_by_id)
+            if item_id is not None
+            else "n/a"
+        )
         herb_payload.append({
             "id": item_id,
             "name": name,
@@ -1453,6 +1509,7 @@ def build_dashboard(
             "median_sort": None,
             "listed": "",
             "sales": format_sales_day(missing_sales),
+            "sales_7d": missing_sales_7d,
             "sales_num": missing_sales,
             "listed_num": None,
             "today_high": range_cell(today_row, "high"),

@@ -325,13 +325,15 @@
         "Bear Bruscitti",
         "Swiftstrike Steak",
         "Bat Hachee",
-        "Savory Turtle Stew"
+        "Savory Turtle Stew",
+        "Steaming Stag Steak"
       ],
       "qty": {
         "Bear Bruscitti": 3,
         "Swiftstrike Steak": 2,
         "Bat Hachee": 2,
-        "Savory Turtle Stew": 3
+        "Savory Turtle Stew": 3,
+        "Steaming Stag Steak": 4
       },
       "vendor": true,
       "vendor_price": 160,
@@ -746,6 +748,26 @@
       "used_in": [],
       "qty": {},
       "vendor": false
+    },
+    {
+      "id": 250071,
+      "name": "Steaming Stag Steak",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 5471,
+      "name": "Stag Meat",
+      "role": "reagent",
+      "used_in": [
+        "Steaming Stag Steak"
+      ],
+      "qty": {
+        "Steaming Stag Steak": 3
+      },
+      "vendor": false
     }
   ],
   "recipes": {
@@ -1021,6 +1043,24 @@
           "id": 13760,
           "name": "Raw Sunscale Salmon",
           "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Steaming Stag Steak": {
+      "id": 250071,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 5471,
+          "name": "Stag Meat",
+          "qty": 3
+        },
+        {
+          "id": 3713,
+          "name": "Soothing Spices",
+          "qty": 4
         }
       ],
       "profession": "cooking",

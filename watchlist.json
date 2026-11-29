@@ -153,11 +153,13 @@
       "role": "reagent",
       "used_in": [
         "Elixir of Shadow Power",
-        "Arcane Elixir"
+        "Arcane Elixir",
+        "Greater Nature Protection Potion"
       ],
       "qty": {
         "Elixir of Shadow Power": 1,
-        "Arcane Elixir": 1
+        "Arcane Elixir": 1,
+        "Greater Nature Protection Potion": 1
       },
       "vendor": true,
       "vendor_price": 500,
@@ -669,8 +671,12 @@
       "id": 13463,
       "name": "Dreamfoil",
       "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "used_in": [
+        "Greater Nature Protection Potion"
+      ],
+      "qty": {
+        "Greater Nature Protection Potion": 1
+      },
       "vendor": false,
       "herbalism_skill": 270
     },
@@ -766,6 +772,26 @@
       ],
       "qty": {
         "Steaming Stag Steak": 3
+      },
+      "vendor": false
+    },
+    {
+      "id": 13458,
+      "name": "Greater Nature Protection Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 7067,
+      "name": "Elemental Earth",
+      "role": "reagent",
+      "used_in": [
+        "Greater Nature Protection Potion"
+      ],
+      "qty": {
+        "Greater Nature Protection Potion": 1
       },
       "vendor": false
     }
@@ -1064,6 +1090,29 @@
         }
       ],
       "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Greater Nature Protection Potion": {
+      "id": 13458,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 7067,
+          "name": "Elemental Earth",
+          "qty": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
       "cast_time_seconds": 3
     }
   }

@@ -1351,9 +1351,12 @@ def build_dashboard(
     for entry in report:
         rec_sales = format_sales_day(latest_sales_per_day(entry["id"], priced, current, rows_by_id))
         rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
+        rec_qty = current_quantity(entry["id"], priced, current)
+        rec_listed = "n/a" if rec_qty is None else str(rec_qty)
         rec = {
             "name": entry["name"],
             "price": money(entry["min_buyout"]),
+            "listed": rec_listed,
             "sales": rec_sales,
             "sales_7d": rec_sales_7d,
             "cast": format_duration(entry.get("cast_time_seconds")),
@@ -1416,6 +1419,7 @@ def build_dashboard(
         history_rows.append({
             "name": row["name"],
             "current": money_blank(row["current"]),
+            "listed": "n/a" if row["listed"] is None else str(row["listed"]),
             "sales": row_sales,
             "sales_7d": row_sales_7d,
             "median_24h": money_blank(row["median_24h"]),
@@ -1431,6 +1435,8 @@ def build_dashboard(
     for entry in report:
         rec_sales = format_sales_day(latest_sales_per_day(entry["id"], priced, current, rows_by_id))
         rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
+        rec_qty = current_quantity(entry["id"], priced, current)
+        rec_listed = "n/a" if rec_qty is None else str(rec_qty)
         if entry["profession"] == "cooking":
             cooking.append({
                 "name": entry["name"],
@@ -1438,6 +1444,7 @@ def build_dashboard(
                 "yield": str(entry["expected_yield"]),
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
+                "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
                 "margin_craft": tone_money(entry["margin_per_craft"]),
@@ -1449,6 +1456,7 @@ def build_dashboard(
                 "mats": entry["mats"],
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
+                "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
                 "margin_craft": tone_money(entry["margin_per_craft"]),

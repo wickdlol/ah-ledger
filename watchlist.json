@@ -738,6 +738,14 @@
       "qty": {},
       "vendor": false,
       "herbalism_skill": 300
+    },
+    {
+      "id": 279982,
+      "name": "Iron Oven",
+      "role": "tracked",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
     }
   ],
   "recipes": {

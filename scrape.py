@@ -436,6 +436,18 @@ def current_min_buyout(item_id: int, priced: dict[int, dict], current: str | Non
     return csv_number(row["minBuyout"])
 
 
+def current_median(item_id: int, priced: dict[int, dict], current: str | None) -> int | None:
+    row = priced.get(int(item_id))
+    if (
+        row is None
+        or row.get("median") in ("", None)
+        or not current
+        or row.get("observedAt") != current
+    ):
+        return None
+    return csv_number(row["median"])
+
+
 def current_quantity(item_id: int, priced: dict[int, dict], current: str | None) -> int | None:
     row = priced.get(int(item_id))
     if row is None or not current or row.get("observedAt") != current:
@@ -613,6 +625,7 @@ def buy_signals(
             continue
         item_id = int(item["id"])
         current_price = current_min_buyout(item_id, priced, current)
+        current_med = current_median(item_id, priced, current)
         listed = current_quantity(item_id, priced, current)
         buyouts_24h = window_buyouts(rows, item_id, current, 24, rows_by_id=rows_by_id)
         buyouts_7d = window_buyouts(rows, item_id, current, 168, rows_by_id=rows_by_id)
@@ -657,6 +670,7 @@ def buy_signals(
             "name": item["name"],
             "id": item_id,
             "current": current_price,
+            "median": current_med,
             "listed": listed,
             "median_24h": median_24h,
             "snapshots_24h": len(buyouts_24h),
@@ -1353,9 +1367,11 @@ def build_dashboard(
         rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
         rec_qty = current_quantity(entry["id"], priced, current)
         rec_listed = "n/a" if rec_qty is None else str(rec_qty)
+        rec_median = money(current_median(entry["id"], priced, current))
         rec = {
             "name": entry["name"],
             "price": money(entry["min_buyout"]),
+            "median": rec_median,
             "listed": rec_listed,
             "sales": rec_sales,
             "sales_7d": rec_sales_7d,
@@ -1407,6 +1423,7 @@ def build_dashboard(
             "signal": sig,
             "tone": tone,
             "current": money_blank(row["current"]),
+            "median": money(row["median"]),
             "sales": row_sales,
             "sales_7d": row_sales_7d,
             "listed": "" if row["listed"] is None else str(row["listed"]),
@@ -1419,6 +1436,7 @@ def build_dashboard(
         history_rows.append({
             "name": row["name"],
             "current": money_blank(row["current"]),
+            "median": money(row["median"]),
             "listed": "n/a" if row["listed"] is None else str(row["listed"]),
             "sales": row_sales,
             "sales_7d": row_sales_7d,
@@ -1437,6 +1455,7 @@ def build_dashboard(
         rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
         rec_qty = current_quantity(entry["id"], priced, current)
         rec_listed = "n/a" if rec_qty is None else str(rec_qty)
+        rec_median = money(current_median(entry["id"], priced, current))
         if entry["profession"] == "cooking":
             cooking.append({
                 "name": entry["name"],
@@ -1444,6 +1463,7 @@ def build_dashboard(
                 "yield": str(entry["expected_yield"]),
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
+                "median": rec_median,
                 "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
@@ -1456,6 +1476,7 @@ def build_dashboard(
                 "mats": entry["mats"],
                 "cost": money(entry["reagent_cost"]) if entry["reagent_cost"] is not None else money(None),
                 "min_buyout": money(entry["min_buyout"]) if entry["min_buyout"] is not None else money(None),
+                "median": rec_median,
                 "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,

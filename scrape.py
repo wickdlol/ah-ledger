@@ -436,16 +436,34 @@ def current_min_buyout(item_id: int, priced: dict[int, dict], current: str | Non
     return csv_number(row["minBuyout"])
 
 
-def current_median(item_id: int, priced: dict[int, dict], current: str | None) -> int | None:
-    row = priced.get(int(item_id))
-    if (
-        row is None
-        or row.get("median") in ("", None)
-        or not current
-        or row.get("observedAt") != current
-    ):
+def median_7d_buyout(
+    rows: list[dict],
+    item_id: int,
+    current: str | None = None,
+    *,
+    rows_by_id: dict[int, list[dict]] | None = None,
+    min_hours: float = 24.0,
+) -> Fraction | None:
+    """7-day median of minBuyout from prices.csv; None if <24h of history."""
+    snaps: list[tuple[float, int]] = []
+    for row in unique_buyout_snapshots(rows, item_id, rows_by_id=rows_by_id):
+        observed = parse_observed(row.get("observedAt"))
+        val = csv_number(row.get("minBuyout"))
+        if observed is None or val is None:
+            continue
+        snaps.append((observed.timestamp(), val))
+    if len(snaps) < 2:
         return None
-    return csv_number(row["median"])
+    end = parse_observed(current) if current else None
+    end_ts = end.timestamp() if end is not None else max(ts for ts, _ in snaps)
+    cutoff = end_ts - 168 * 3600
+    window = [(ts, val) for ts, val in snaps if cutoff <= ts <= end_ts]
+    if len(window) < 2:
+        return None
+    span_hours = (max(ts for ts, _ in window) - min(ts for ts, _ in window)) / 3600
+    if span_hours < min_hours:
+        return None
+    return median_copper([val for _, val in window])
 
 
 def current_quantity(item_id: int, priced: dict[int, dict], current: str | None) -> int | None:
@@ -625,7 +643,6 @@ def buy_signals(
             continue
         item_id = int(item["id"])
         current_price = current_min_buyout(item_id, priced, current)
-        current_med = current_median(item_id, priced, current)
         listed = current_quantity(item_id, priced, current)
         buyouts_24h = window_buyouts(rows, item_id, current, 24, rows_by_id=rows_by_id)
         buyouts_7d = window_buyouts(rows, item_id, current, 168, rows_by_id=rows_by_id)
@@ -670,7 +687,6 @@ def buy_signals(
             "name": item["name"],
             "id": item_id,
             "current": current_price,
-            "median": current_med,
             "listed": listed,
             "median_24h": median_24h,
             "snapshots_24h": len(buyouts_24h),
@@ -1291,11 +1307,13 @@ def price_table(
     with_vendor: bool,
     *,
     priced: dict[int, dict] | None = None,
+    current: str | None = None,
     today: str | None = None,
     rows_by_id: dict[int, list[dict]] | None = None,
 ) -> list[dict]:
     priced = latest_priced(rows) if priced is None else priced
-    today = latest_paris_day(rows) if today is None else today
+    current = market_observed(priced) if current is None else current
+    today = latest_paris_day(rows, current=current) if today is None else today
     rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
     out = []
     for item in watch_items:
@@ -1306,7 +1324,7 @@ def price_table(
             "id": item_id,
             "name": item["name"],
             "min_buyout": money(csv_number(snap["minBuyout"]) if snap else None),
-            "median": money(csv_number(snap["median"]) if snap else None),
+            "median": money(median_7d_buyout(rows, item_id, current, rows_by_id=rows_by_id)),
             "today_high": range_cell(day, "high"),
             "today_low": range_cell(day, "low"),
             "change_24h": change_pct(rows, item_id, 24, rows_by_id=rows_by_id),
@@ -1367,7 +1385,7 @@ def build_dashboard(
         rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
         rec_qty = current_quantity(entry["id"], priced, current)
         rec_listed = "n/a" if rec_qty is None else str(rec_qty)
-        rec_median = money(current_median(entry["id"], priced, current))
+        rec_median = money(median_7d_buyout(rows, entry["id"], current, rows_by_id=rows_by_id))
         rec = {
             "name": entry["name"],
             "price": money(entry["min_buyout"]),
@@ -1418,12 +1436,13 @@ def build_dashboard(
             tone = ""
         row_sales = format_sales_day(latest_sales_per_day(row["id"], priced, current, rows_by_id))
         row_sales_7d = sales_trend_7d(rows, row["id"], rows_by_id=rows_by_id)
+        row_median_7d = money(median_7d_buyout(rows, row["id"], current, rows_by_id=rows_by_id))
         buy_rows.append({
             "name": row["name"],
             "signal": sig,
             "tone": tone,
             "current": money_blank(row["current"]),
-            "median": money(row["median"]),
+            "median": row_median_7d,
             "sales": row_sales,
             "sales_7d": row_sales_7d,
             "listed": "" if row["listed"] is None else str(row["listed"]),
@@ -1436,7 +1455,7 @@ def build_dashboard(
         history_rows.append({
             "name": row["name"],
             "current": money_blank(row["current"]),
-            "median": money(row["median"]),
+            "median": row_median_7d,
             "listed": "n/a" if row["listed"] is None else str(row["listed"]),
             "sales": row_sales,
             "sales_7d": row_sales_7d,
@@ -1455,7 +1474,7 @@ def build_dashboard(
         rec_sales_7d = sales_trend_7d(rows, entry["id"], rows_by_id=rows_by_id)
         rec_qty = current_quantity(entry["id"], priced, current)
         rec_listed = "n/a" if rec_qty is None else str(rec_qty)
-        rec_median = money(current_median(entry["id"], priced, current))
+        rec_median = money(median_7d_buyout(rows, entry["id"], current, rows_by_id=rows_by_id))
         if entry["profession"] == "cooking":
             cooking.append({
                 "name": entry["name"],
@@ -1495,7 +1514,7 @@ def build_dashboard(
             "farm_sort": float(row["farm_value"]) if row["farm_value"] is not None else None,
             "min_buyout": money_blank(row["min_buyout"]),
             "price_sort": row["min_buyout"],
-            "median": money_blank(row["median"]),
+            "median": money(median_7d_buyout(rows, item_id, current, rows_by_id=rows_by_id)),
             "median_sort": row["median"],
             "listed": "" if row["listed"] is None else str(row["listed"]),
             "sales": format_sales_day(row["sales"]),
@@ -1526,6 +1545,11 @@ def build_dashboard(
             if item_id is not None
             else "n/a"
         )
+        missing_median_7d = (
+            money(median_7d_buyout(rows, item_id, current, rows_by_id=rows_by_id))
+            if item_id is not None
+            else money(None)
+        )
         herb_payload.append({
             "id": item_id,
             "name": name,
@@ -1534,7 +1558,7 @@ def build_dashboard(
             "farm_sort": None,
             "min_buyout": money_blank(None),
             "price_sort": None,
-            "median": money_blank(None),
+            "median": missing_median_7d,
             "median_sort": None,
             "listed": "",
             "sales": format_sales_day(missing_sales),
@@ -1717,9 +1741,9 @@ def build_dashboard(
         "buy_history": history_rows,
         "alchemy": alchemy,
         "cooking": cooking,
-        "crafted": price_table([it for it in watch["items"] if it.get("role") == "crafted"], rows, False, priced=priced, today=today, rows_by_id=rows_by_id),
-        "reagents": price_table([it for it in watch["items"] if it.get("role") == "reagent"], rows, True, priced=priced, today=today, rows_by_id=rows_by_id),
-        "tracked": price_table([it for it in watch["items"] if it.get("role") == "tracked"], rows, False, priced=priced, today=today, rows_by_id=rows_by_id),
+        "crafted": price_table([it for it in watch["items"] if it.get("role") == "crafted"], rows, False, priced=priced, current=current, today=today, rows_by_id=rows_by_id),
+        "reagents": price_table([it for it in watch["items"] if it.get("role") == "reagent"], rows, True, priced=priced, current=current, today=today, rows_by_id=rows_by_id),
+        "tracked": price_table([it for it in watch["items"] if it.get("role") == "tracked"], rows, False, priced=priced, current=current, today=today, rows_by_id=rows_by_id),
         "herbs": herb_payload,
         "herbs_missing": missing_herbs,
         "charts": charts,

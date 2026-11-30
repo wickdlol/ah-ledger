@@ -1395,6 +1395,7 @@ def build_dashboard(
         rec_listed = "n/a" if rec_qty is None else str(rec_qty)
         rec_median = money(median_7d_buyout(rows, entry["id"], current, rows_by_id=rows_by_id))
         rec = {
+            "id": entry["id"],
             "name": entry["name"],
             "price": money(entry["min_buyout"]),
             "median": rec_median,

@@ -180,6 +180,32 @@
       vertical-align: 1px;
       white-space: nowrap;
     }
+    .sell-input {
+      width: 6.4em;
+      margin-left: 7px;
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--bg-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      line-height: 1.25;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .sell-input::placeholder { color: var(--muted); opacity: 0.75; }
+    .sell-input:hover { border-color: var(--gold-dim); }
+    .sell-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      background: var(--card);
+    }
+    .sell-input.has-val {
+      border-color: var(--gold-dim);
+      color: var(--gold);
+    }
     select {
       background: var(--chip);
       color: var(--ink);
@@ -584,6 +610,37 @@
       if (typeof val === "number" && !Number.isFinite(val)) return "";
       return ` data-sort="${esc(String(val))}"`;
     }
+    const TARGET_SELL_STORAGE_KEY = "ah-ledger:target-sell:v1";
+    const targetSellData = (() => {
+      try {
+        const raw = localStorage.getItem(TARGET_SELL_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
+    })();
+    function persistTargetSell() {
+      try {
+        if (Object.keys(targetSellData).length === 0) {
+          localStorage.removeItem(TARGET_SELL_STORAGE_KEY);
+        } else {
+          localStorage.setItem(TARGET_SELL_STORAGE_KEY, JSON.stringify(targetSellData));
+        }
+      } catch {}
+    }
+    function priceWithTargetCell(priceObj, itemId, name) {
+      const p = priceObj ?? { copper: null, text: "n/a" };
+      const key = itemId != null ? String(itemId) : String(name);
+      const saved = typeof targetSellData[key] === "string" ? targetSellData[key] : "";
+      const hasVal = saved.trim() !== "";
+      return (
+        `<td class="num"${sortAttr(p.copper)}>` +
+        `${esc(p.text ?? "n/a")}` +
+        `<input type="text" class="sell-input${hasVal ? " has-val" : ""}" data-item-id="${esc(key)}" value="${esc(saved)}" placeholder="sell @" aria-label="Target sell price for ${esc(name)}" autocomplete="off" spellcheck="false">` +
+        `</td>`
+      );
+    }
     function recipeCell(name, buff) {
       const tag = buff ? ` <span class="buff-tag">${esc(buff)}</span>` : "";
       return `<td data-sort="${esc(name)}">${esc(name)}${tag}</td>`;
@@ -778,7 +835,7 @@
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
       const goldRows = DATA.gold_hour.map((r) =>
-        `<tr>${recipeCell(r.name, r.buff)}${cell(r.price ?? { copper: null, text: "n/a" })}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
+        `<tr>${recipeCell(r.name, r.buff)}${priceWithTargetCell(r.price, r.id, r.name)}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
       ).join("");
       renderSortableTable(
         "gold-table",
@@ -786,6 +843,25 @@
         goldRows,
         ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
+      const goldWrap = document.getElementById("gold-table");
+      if (goldWrap && !goldWrap.dataset.sellBound) {
+        goldWrap.dataset.sellBound = "1";
+        goldWrap.addEventListener("input", (ev) => {
+          const inp = ev.target;
+          if (!inp || !inp.classList || !inp.classList.contains("sell-input")) return;
+          const key = inp.dataset.itemId;
+          if (!key) return;
+          const val = inp.value;
+          if (val.trim() === "") {
+            delete targetSellData[key];
+            inp.classList.remove("has-val");
+          } else {
+            targetSellData[key] = val;
+            inp.classList.add("has-val");
+          }
+          persistTargetSell();
+        });
+      }
       const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
         ? DATA.cooldown_recipes
         : (DATA.arcanite ? [DATA.arcanite] : []);

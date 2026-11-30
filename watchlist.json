@@ -373,10 +373,12 @@
       "name": "Mild Spices",
       "role": "reagent",
       "used_in": [
-        "Plain Ol' Paletusk"
+        "Plain Ol' Paletusk",
+        "Savory Whimsyfin Delight"
       ],
       "qty": {
-        "Plain Ol' Paletusk": 1
+        "Plain Ol' Paletusk": 1,
+        "Savory Whimsyfin Delight": 1
       },
       "vendor": true,
       "vendor_price": 2,
@@ -529,8 +531,12 @@
       "id": 2452,
       "name": "Swiftthistle",
       "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "used_in": [
+        "Thistle Tea"
+      ],
+      "qty": {
+        "Thistle Tea": 1
+      },
       "vendor": false,
       "herbalism_skill": 50
     },
@@ -815,6 +821,174 @@
       "qty": {
         "Clam Linguine": 3
       },
+      "vendor": false
+    },
+    {
+      "id": 13933,
+      "name": "Lobster Stew",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 13888,
+      "name": "Darkclaw Lobster",
+      "role": "reagent",
+      "used_in": [
+        "Lobster Stew"
+      ],
+      "qty": {
+        "Lobster Stew": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 159,
+      "name": "Refreshing Spring Water",
+      "role": "reagent",
+      "used_in": [
+        "Lobster Stew",
+        "Nightfin Soup",
+        "Thistle Tea"
+      ],
+      "qty": {
+        "Lobster Stew": 1,
+        "Nightfin Soup": 1,
+        "Thistle Tea": 1
+      },
+      "vendor": true,
+      "vendor_price": 25,
+      "vendor_stack": 1,
+      "vendor_stack_price": 25
+    },
+    {
+      "id": 13931,
+      "name": "Nightfin Soup",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 13759,
+      "name": "Raw Nightfin Snapper",
+      "role": "reagent",
+      "used_in": [
+        "Nightfin Soup"
+      ],
+      "qty": {
+        "Nightfin Soup": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 251525,
+      "name": "Savory Whimsyfin Delight",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 251524,
+      "name": "Whimsyfin",
+      "role": "reagent",
+      "used_in": [
+        "Savory Whimsyfin Delight"
+      ],
+      "qty": {
+        "Savory Whimsyfin Delight": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 274971,
+      "name": "Briny Seafood Stew",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 730,
+      "name": "Murloc Eye",
+      "role": "reagent",
+      "used_in": [
+        "Briny Seafood Stew"
+      ],
+      "qty": {
+        "Briny Seafood Stew": 2
+      },
+      "vendor": false
+    },
+    {
+      "id": 12206,
+      "name": "Tender Crab Meat",
+      "role": "reagent",
+      "used_in": [
+        "Briny Seafood Stew"
+      ],
+      "qty": {
+        "Briny Seafood Stew": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 2692,
+      "name": "Hot Spices",
+      "role": "reagent",
+      "used_in": [
+        "Briny Seafood Stew",
+        "Dragonbreath Chili"
+      ],
+      "qty": {
+        "Briny Seafood Stew": 1,
+        "Dragonbreath Chili": 1
+      },
+      "vendor": true,
+      "vendor_price": 40,
+      "vendor_stack": 1,
+      "vendor_stack_price": 40
+    },
+    {
+      "id": 12217,
+      "name": "Dragonbreath Chili",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 12037,
+      "name": "Mystery Meat",
+      "role": "reagent",
+      "used_in": [
+        "Dragonbreath Chili"
+      ],
+      "qty": {
+        "Dragonbreath Chili": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 4402,
+      "name": "Small Flame Sac",
+      "role": "reagent",
+      "used_in": [
+        "Dragonbreath Chili"
+      ],
+      "qty": {
+        "Dragonbreath Chili": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 7676,
+      "name": "Thistle Tea",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
       "vendor": false
     }
   ],
@@ -1150,6 +1324,124 @@
           "id": 3713,
           "name": "Soothing Spices",
           "qty": 4
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Lobster Stew": {
+      "id": 13933,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13888,
+          "name": "Darkclaw Lobster",
+          "qty": 1
+        },
+        {
+          "id": 159,
+          "name": "Refreshing Spring Water",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Nightfin Soup": {
+      "id": 13931,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13759,
+          "name": "Raw Nightfin Snapper",
+          "qty": 1
+        },
+        {
+          "id": 159,
+          "name": "Refreshing Spring Water",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Savory Whimsyfin Delight": {
+      "id": 251525,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 251524,
+          "name": "Whimsyfin",
+          "qty": 1
+        },
+        {
+          "id": 2678,
+          "name": "Mild Spices",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Briny Seafood Stew": {
+      "id": 274971,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 730,
+          "name": "Murloc Eye",
+          "qty": 2
+        },
+        {
+          "id": 12206,
+          "name": "Tender Crab Meat",
+          "qty": 1
+        },
+        {
+          "id": 2692,
+          "name": "Hot Spices",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Dragonbreath Chili": {
+      "id": 12217,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 12037,
+          "name": "Mystery Meat",
+          "qty": 1
+        },
+        {
+          "id": 4402,
+          "name": "Small Flame Sac",
+          "qty": 1
+        },
+        {
+          "id": 2692,
+          "name": "Hot Spices",
+          "qty": 1
+        }
+      ],
+      "profession": "cooking",
+      "cast_time_seconds": 3
+    },
+    "Thistle Tea": {
+      "id": 7676,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 2452,
+          "name": "Swiftthistle",
+          "qty": 1
+        },
+        {
+          "id": 159,
+          "name": "Refreshing Spring Water",
+          "qty": 1
         }
       ],
       "profession": "cooking",

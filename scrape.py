@@ -399,10 +399,13 @@ def margins(
             sell = csv_number(row["minBuyout"])
         margin_craft = None if sell is None or cost is None else profit_per_craft(sell, yld, cost, settings)
         margin_item = None if margin_craft is None or yld == 0 else margin_craft / as_fraction(yld)
+        buff_raw = recipe.get("buff")
+        buff = str(buff_raw).strip() if buff_raw is not None and str(buff_raw).strip() else None
         entry = {
             "id": int(recipe["id"]),
             "name": name,
             "profession": recipe.get("profession") or "alchemy",
+            "buff": buff,
             "expected_yield": yld,
             "reagent_cost": cost,
             "reagent_cost_breakdown": cost_breakdown,
@@ -1409,6 +1412,8 @@ def build_dashboard(
             "sort": float(entry["gold_per_hour"]) if entry.get("gold_per_hour") is not None else None,
             "cooldown": bool(entry.get("cooldown_seconds")),
         }
+        if entry.get("buff"):
+            rec["buff"] = entry["buff"]
         gold_rows.append(rec)
         if entry.get("cooldown_seconds") and entry.get("profit_per_cooldown") is not None:
             cooldown_recipes.append({
@@ -1483,7 +1488,7 @@ def build_dashboard(
         rec_listed = "n/a" if rec_qty is None else str(rec_qty)
         rec_median = money(median_7d_buyout(rows, entry["id"], current, rows_by_id=rows_by_id))
         if entry["profession"] == "cooking":
-            cooking.append({
+            cooking_rec = {
                 "name": entry["name"],
                 "mats": entry["mats"],
                 "yield": str(entry["expected_yield"]),
@@ -1495,7 +1500,10 @@ def build_dashboard(
                 "sales_7d": rec_sales_7d,
                 "margin_craft": tone_money(entry["margin_per_craft"]),
                 "margin_item": tone_money(entry["margin_per_item"]),
-            })
+            }
+            if entry.get("buff"):
+                cooking_rec["buff"] = entry["buff"]
+            cooking.append(cooking_rec)
         else:
             alchemy.append({
                 "name": entry["name"],

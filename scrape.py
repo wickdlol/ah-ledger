@@ -323,19 +323,23 @@ def market_observed(priced: dict[int, dict]) -> str | None:
     return best_obs
 
 
-def recipe_cost(recipe: dict, priced: dict[int, dict], current: str | None) -> tuple[int | None, list[str]]:
+def recipe_cost(recipe: dict, priced: dict[int, dict], current: str | None) -> tuple[int | None, list[str], str]:
     cost = 0
     missing = False
     bits: list[str] = []
+    breakdown: list[str] = []
     for reagent in recipe.get("reagents") or []:
         qty = int(reagent["qty"])
         bits.append(f"{qty}× {reagent['name']}")
         price = current_min_buyout(int(reagent["id"]), priced, current)
         if price is None:
             missing = True
+            breakdown.append(f"{qty}x {reagent['name']} @ n/a")
             continue
-        cost += price * qty
-    return (None if missing else cost), bits
+        line_total = price * qty
+        cost += line_total
+        breakdown.append(f"{qty}x {reagent['name']} @ {copper(price)} = {copper(line_total)}")
+    return (None if missing else cost), bits, "; ".join(breakdown)
 
 
 def gold_hour_fields(recipe: dict, margin_craft: float | Fraction | None, settings: dict) -> dict:
@@ -380,7 +384,7 @@ def margins(
     settings = watch.get("settings") or {}
     out = []
     for name, recipe in (watch.get("recipes") or {}).items():
-        cost, bits = recipe_cost(recipe, priced, current)
+        cost, bits, cost_breakdown = recipe_cost(recipe, priced, current)
         yld = expected_yield(recipe, settings)
         row = priced.get(int(recipe["id"]))
         sell = None
@@ -401,6 +405,7 @@ def margins(
             "profession": recipe.get("profession") or "alchemy",
             "expected_yield": yld,
             "reagent_cost": cost,
+            "reagent_cost_breakdown": cost_breakdown,
             "mats": ", ".join(bits),
             "min_buyout": sell,
             "margin_per_craft": margin_craft,
@@ -1391,6 +1396,8 @@ def build_dashboard(
             "price": money(entry["min_buyout"]),
             "median": rec_median,
             "listed": rec_listed,
+            "mat_cost": money(entry["reagent_cost"]),
+            "mat_cost_breakdown": entry.get("reagent_cost_breakdown") or "",
             "sales": rec_sales,
             "sales_7d": rec_sales_7d,
             "cast": format_duration(entry.get("cast_time_seconds")),

@@ -570,7 +570,7 @@
       if (typeof val === "number" && !Number.isFinite(val)) return "";
       return ` data-sort="${esc(String(val))}"`;
     }
-    function cell(value, cls, sortVal) {
+    function cell(value, cls, sortVal, title) {
       const isMoney = Boolean(value && typeof value === "object" && "copper" in value);
       const text = value && typeof value === "object" ? (value.text ?? "") : (value ?? "");
       const tone = value && typeof value === "object" ? (value.tone || "") : (cls === "num" ? "" : (cls || ""));
@@ -580,7 +580,8 @@
         if (isMoney) sv = value.copper;
         else if (cls === "num") sv = parseNum(text);
       }
-      return `<td class="${esc(klass)}"${sortAttr(sv)}>${esc(text)}</td>`;
+      const titleAttr = title ? ` title="${esc(title)}"` : "";
+      return `<td class="${esc(klass)}"${sortAttr(sv)}${titleAttr}>${esc(text)}</td>`;
     }
     function salesCell(value, rawNum) {
       const text = value ?? "n/a";
@@ -759,13 +760,13 @@
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
       const goldRows = DATA.gold_hour.map((r) =>
-        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
+        `<tr><td>${esc(r.name)}</td>${cell(r.price ?? { copper: null, text: "n/a" })}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
       ).join("");
       renderSortableTable(
         "gold-table",
-        ["recipe", "price", "median 7d", "listed", "sales/day", "sales 7d", "cast time", "batch time", "batch profit", "profit/item", "g/hr"],
+        ["recipe", "price", "median 7d", "listed", "mat cost", "sales/day", "sales 7d", "cast time", "batch time", "batch profit", "profit/item", "g/hr"],
         goldRows,
-        ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
+        ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
       const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
         ? DATA.cooldown_recipes

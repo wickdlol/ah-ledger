@@ -1133,7 +1133,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "STR"
     },
     "Swiftstrike Steak": {
       "id": 250072,
@@ -1151,7 +1152,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "AGI"
     },
     "Plain Ol' Paletusk": {
       "id": 274976,
@@ -1169,7 +1171,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "STR"
     },
     "Royal Tea": {
       "id": 249866,
@@ -1187,7 +1190,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "HEAL"
     },
     "Spotted Yellowtail": {
       "id": 6887,
@@ -1201,7 +1205,8 @@
       ],
       "profession": "cooking",
       "cast_time_seconds": 3,
-      "cast_time_source": "https://wow-forever.gg/db/spells/18238-spotted-yellowtail/"
+      "cast_time_source": "https://wow-forever.gg/db/spells/18238-spotted-yellowtail/",
+      "buff": "SP"
     },
     "Bat Hachee": {
       "id": 250067,
@@ -1219,7 +1224,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "INT"
     },
     "Sage's Tea": {
       "id": 249870,
@@ -1237,7 +1243,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "HEAL"
     },
     "Savory Turtle Stew": {
       "id": 250068,
@@ -1255,7 +1262,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "STA"
     },
     "Poached Sunscale Salmon": {
       "id": 13932,
@@ -1268,7 +1276,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "AP"
     },
     "Steaming Stag Steak": {
       "id": 250071,
@@ -1286,7 +1295,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "STR"
     },
     "Greater Nature Protection Potion": {
       "id": 13458,
@@ -1327,7 +1337,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "STA"
     },
     "Lobster Stew": {
       "id": 13933,
@@ -1345,7 +1356,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "SP"
     },
     "Nightfin Soup": {
       "id": 13931,
@@ -1363,7 +1375,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "SP"
     },
     "Savory Whimsyfin Delight": {
       "id": 251525,
@@ -1404,7 +1417,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "SP"
     },
     "Dragonbreath Chili": {
       "id": 12217,
@@ -1427,7 +1441,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "FLAME"
     },
     "Thistle Tea": {
       "id": 7676,
@@ -1445,7 +1460,8 @@
         }
       ],
       "profession": "cooking",
-      "cast_time_seconds": 3
+      "cast_time_seconds": 3,
+      "buff": "ENERGY"
     }
   }
 }

@@ -1451,6 +1451,7 @@ def build_dashboard(
         row_sales_7d = sales_trend_7d(rows, row["id"], rows_by_id=rows_by_id)
         row_median_7d = money(median_7d_buyout(rows, row["id"], current, rows_by_id=rows_by_id))
         buy_rows.append({
+            "id": row["id"],
             "name": row["name"],
             "signal": sig,
             "tone": tone,

@@ -611,35 +611,61 @@
       return ` data-sort="${esc(String(val))}"`;
     }
     const TARGET_SELL_STORAGE_KEY = "ah-ledger:target-sell:v1";
-    const targetSellData = (() => {
-      try {
-        const raw = localStorage.getItem(TARGET_SELL_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-      } catch {
-        return {};
-      }
-    })();
-    function persistTargetSell() {
-      try {
-        if (Object.keys(targetSellData).length === 0) {
-          localStorage.removeItem(TARGET_SELL_STORAGE_KEY);
-        } else {
-          localStorage.setItem(TARGET_SELL_STORAGE_KEY, JSON.stringify(targetSellData));
+    const TARGET_BUY_STORAGE_KEY = "ah-ledger:target-buy:v1";
+    function createTargetStore(storageKey) {
+      const data = (() => {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          const parsed = raw ? JSON.parse(raw) : null;
+          return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+          return {};
         }
-      } catch {}
+      })();
+      function persist() {
+        try {
+          if (Object.keys(data).length === 0) {
+            localStorage.removeItem(storageKey);
+          } else {
+            localStorage.setItem(storageKey, JSON.stringify(data));
+          }
+        } catch {}
+      }
+      return { data, persist };
     }
-    function priceWithTargetCell(priceObj, itemId, name) {
-      const p = priceObj ?? { copper: null, text: "n/a" };
+    const targetSellStore = createTargetStore(TARGET_SELL_STORAGE_KEY);
+    const targetBuyStore = createTargetStore(TARGET_BUY_STORAGE_KEY);
+    function priceWithTargetCell(priceObj, itemId, name, store, placeholder, labelPrefix, fallbackText = "n/a") {
+      const p = priceObj ?? { copper: null, text: fallbackText };
       const key = itemId != null ? String(itemId) : String(name);
-      const saved = typeof targetSellData[key] === "string" ? targetSellData[key] : "";
+      const saved = typeof store.data[key] === "string" ? store.data[key] : "";
       const hasVal = saved.trim() !== "";
       return (
         `<td class="num"${sortAttr(p.copper)}>` +
-        `${esc(p.text ?? "n/a")}` +
-        `<input type="text" class="sell-input${hasVal ? " has-val" : ""}" data-item-id="${esc(key)}" value="${esc(saved)}" placeholder="sell @" aria-label="Target sell price for ${esc(name)}" autocomplete="off" spellcheck="false">` +
+        `${esc(p.text ?? fallbackText)}` +
+        `<input type="text" class="sell-input${hasVal ? " has-val" : ""}" data-item-id="${esc(key)}" value="${esc(saved)}" placeholder="${esc(placeholder)}" aria-label="${esc(labelPrefix)} ${esc(name)}" autocomplete="off" spellcheck="false">` +
         `</td>`
       );
+    }
+    function bindTargetPriceInputs(wrapId, store) {
+      const wrap = document.getElementById(wrapId);
+      if (!wrap || wrap.dataset.targetBound) return;
+      wrap.dataset.targetBound = "1";
+      wrap.addEventListener("input", (ev) => {
+        const inp = ev.target;
+        if (!inp || !inp.classList || !inp.classList.contains("sell-input")) return;
+        const key = inp.dataset.itemId;
+        if (!key) return;
+        const val = inp.value;
+        if (val.trim() === "") {
+          delete store.data[key];
+          inp.classList.remove("has-val");
+        } else {
+          store.data[key] = val;
+          inp.classList.add("has-val");
+        }
+        store.persist();
+      });
     }
     function recipeCell(name, buff) {
       const tag = buff ? ` <span class="buff-tag">${esc(buff)}</span>` : "";
@@ -835,7 +861,7 @@
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
       const goldRows = DATA.gold_hour.map((r) =>
-        `<tr>${recipeCell(r.name, r.buff)}${priceWithTargetCell(r.price, r.id, r.name)}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
+        `<tr>${recipeCell(r.name, r.buff)}${priceWithTargetCell(r.price, r.id, r.name, targetSellStore, "sell @", "Target sell price for")}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper))}</tr>`
       ).join("");
       renderSortableTable(
         "gold-table",
@@ -843,25 +869,7 @@
         goldRows,
         ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
-      const goldWrap = document.getElementById("gold-table");
-      if (goldWrap && !goldWrap.dataset.sellBound) {
-        goldWrap.dataset.sellBound = "1";
-        goldWrap.addEventListener("input", (ev) => {
-          const inp = ev.target;
-          if (!inp || !inp.classList || !inp.classList.contains("sell-input")) return;
-          const key = inp.dataset.itemId;
-          if (!key) return;
-          const val = inp.value;
-          if (val.trim() === "") {
-            delete targetSellData[key];
-            inp.classList.remove("has-val");
-          } else {
-            targetSellData[key] = val;
-            inp.classList.add("has-val");
-          }
-          persistTargetSell();
-        });
-      }
+      bindTargetPriceInputs("gold-table", targetSellStore);
       const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
         ? DATA.cooldown_recipes
         : (DATA.arcanite ? [DATA.arcanite] : []);
@@ -874,10 +882,11 @@
         "buy-table",
         ["reagent", "signal", "current", "median 7d", "sales/day", "sales 7d", "listed", "target", "max buy", "vendor"],
         DATA.buy_signals.map((r) =>
-          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${cell(r.current)}${cell(r.median ?? { copper: null, text: "n/a" })}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
+          `<tr><td>${esc(r.name)}</td><td class="${esc(r.tone)}">${esc(r.signal)}</td>${priceWithTargetCell(r.current, r.id, r.name, targetBuyStore, "buy @", "Target buy price for", "")}${cell(r.median ?? { copper: null, text: "n/a" })}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${cell(r.listed, "num")}${cell(r.target)}${cell(r.max_buy)}${cell(r.vendor)}</tr>`
         ).join(""),
         ["start", "start", "end", "end", "end", "end", "end", "end", "end", "end"]
       );
+      bindTargetPriceInputs("buy-table", targetBuyStore);
       renderSortableTable(
         "buy-history-table",
         ["reagent", "current", "median 7d", "listed", "sales/day", "sales 7d", "24h median", "vs 24h", "24h snaps", "7d median", "vs 7d"],

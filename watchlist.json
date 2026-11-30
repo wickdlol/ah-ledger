@@ -328,14 +328,16 @@
         "Swiftstrike Steak",
         "Bat Hachee",
         "Savory Turtle Stew",
-        "Steaming Stag Steak"
+        "Steaming Stag Steak",
+        "Clam Linguine"
       ],
       "qty": {
         "Bear Bruscitti": 3,
         "Swiftstrike Steak": 2,
         "Bat Hachee": 2,
         "Savory Turtle Stew": 3,
-        "Steaming Stag Steak": 4
+        "Steaming Stag Steak": 4,
+        "Clam Linguine": 4
       },
       "vendor": true,
       "vendor_price": 160,
@@ -794,6 +796,26 @@
         "Greater Nature Protection Potion": 1
       },
       "vendor": false
+    },
+    {
+      "id": 250081,
+      "name": "Clam Linguine",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 7974,
+      "name": "Zesty Clam Meat",
+      "role": "reagent",
+      "used_in": [
+        "Clam Linguine"
+      ],
+      "qty": {
+        "Clam Linguine": 3
+      },
+      "vendor": false
     }
   ],
   "recipes": {
@@ -1113,6 +1135,24 @@
         }
       ],
       "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Clam Linguine": {
+      "id": 250081,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 7974,
+          "name": "Zesty Clam Meat",
+          "qty": 3
+        },
+        {
+          "id": 3713,
+          "name": "Soothing Spices",
+          "qty": 4
+        }
+      ],
+      "profession": "cooking",
       "cast_time_seconds": 3
     }
   }

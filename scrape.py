@@ -14,8 +14,16 @@ All ledger math from the original helper is preserved:
   batches of batch_size (100) plus overhead_minutes (2)
   arcanite is profit per cooldown, not a 100-craft g/hr
   buy/wait signals, vendor prices, daily high/low, herb farm value
-  alerts: 20% move vs 24h median; pure herbs are silent when
-  herb_alerts is reagent_herbs_only
+  alerts: 20% move of the depth-aware price vs its 24h median; pure herbs
+  are silent when herb_alerts is reagent_herbs_only; thin items never alert
+
+Depth-aware prices: AHledger exposes no per-listing depth (tooltip, prices,
+structure and deals were checked), so every "current price" is the capped
+min buyout: min(max(minBuyout, 0.7 * 7-day median of stored minBuyout),
+current listing median). An item is thin when under 20 units, or under
+3 hours of estimated sales (settings.thin_hours_of_sales), are listed;
+thin prices stay out of profit math, buy signals and alerts.
+data.json carries a status block (observed_at, built_at, stale, reason).
 
 Writes docs/index.html and docs/data.json, plus run.json and alerts.json
 for the GitHub Actions workflow. Does not touch the Cursor canvas or the
@@ -72,6 +80,12 @@ MIN_SECONDS_BETWEEN_REQUESTS = 2.1
 MAX_HTTP_RETRIES = 3
 CHART_WINDOW_DAYS = 14
 USER_AGENT = "wickdlol-ah-ledger/1.0"
+DEPTH_SOURCE = "fallback"  # no per-listing depth in the AHledger API
+DEPTH_CAP = Fraction(7, 10)
+THIN_HOURS_OF_SALES = 3.0  # thin when fewer units listed than this many hours of sales
+THIN_MIN_UNITS = 20  # or fewer units listed than one N=20 buy
+STALE_MINUTES = 90
+STALE_PING_MINUTES = 120
 
 
 def setting_val(settings: dict, key: str, default):
@@ -135,6 +149,11 @@ def load_watchlist() -> dict:
     data["settings"].setdefault("herb_alerts", "reagent_herbs_only")
     data.setdefault("items", [])
     data.setdefault("recipes", {})
+    global THIN_HOURS_OF_SALES, THIN_MIN_UNITS
+    if data["settings"].get("thin_hours_of_sales") is not None:
+        THIN_HOURS_OF_SALES = float(data["settings"]["thin_hours_of_sales"])
+    if data["settings"].get("thin_min_units") is not None:
+        THIN_MIN_UNITS = int(data["settings"]["thin_min_units"])
     return data
 
 
@@ -338,7 +357,8 @@ def recipe_cost(recipe: dict, priced: dict[int, dict], current: str | None) -> t
             continue
         line_total = price * qty
         cost += line_total
-        breakdown.append(f"{qty}x {reagent['name']} @ {copper(price)} = {copper(line_total)}")
+        flag = " (thin)" if item_thin(int(reagent["id"]), priced, current) else ""
+        breakdown.append(f"{qty}x {reagent['name']} @ {copper(price)}{flag} = {copper(line_total)}")
     return (None if missing else cost), bits, "; ".join(breakdown)
 
 
@@ -379,9 +399,10 @@ def margins(
     priced: dict[int, dict] | None = None,
     current: str | None = None,
 ) -> list[dict]:
-    priced = latest_priced(rows) if priced is None else priced
+    priced = depth_priced(rows, priced)
     current = market_observed(priced) if current is None else current
     settings = watch.get("settings") or {}
+    vendor_ids = vendor_item_ids(watch)
     out = []
     for name, recipe in (watch.get("recipes") or {}).items():
         cost, bits, cost_breakdown = recipe_cost(recipe, priced, current)
@@ -396,8 +417,17 @@ def margins(
             and observed == current
         )
         if listed_this_snapshot:
-            sell = csv_number(row["minBuyout"])
-        margin_craft = None if sell is None or cost is None else profit_per_craft(sell, yld, cost, settings)
+            sell = current_min_buyout(int(recipe["id"]), priced, current)
+        thin_parts: list[str] = []
+        if listed_this_snapshot and item_thin(int(recipe["id"]), priced, current):
+            thin_parts.append(thin_label(int(recipe["id"]), name, priced, current))
+        for reagent in recipe.get("reagents") or []:
+            if int(reagent["id"]) in vendor_ids:
+                continue  # a vendor sells it, so a thin ah shelf doesn't matter
+            if item_thin(int(reagent["id"]), priced, current):
+                thin_parts.append(thin_label(int(reagent["id"]), reagent["name"], priced, current))
+        thin = bool(thin_parts)
+        margin_craft = None if thin or sell is None or cost is None else profit_per_craft(sell, yld, cost, settings)
         margin_item = None if margin_craft is None or yld == 0 else margin_craft / as_fraction(yld)
         buff_raw = recipe.get("buff")
         buff = str(buff_raw).strip() if buff_raw is not None and str(buff_raw).strip() else None
@@ -415,6 +445,9 @@ def margins(
             "margin_per_item": margin_item,
             "observedAt": observed if listed_this_snapshot else None,
             "unlisted": sell is None,
+            "thin": thin,
+            "output_thin": bool(listed_this_snapshot and item_thin(int(recipe["id"]), priced, current)),
+            "thin_note": ("thin: " + ", ".join(thin_parts)) if thin else "",
         }
         entry.update(gold_hour_fields(recipe, margin_craft, settings))
         out.append(entry)
@@ -441,6 +474,8 @@ def current_min_buyout(item_id: int, priced: dict[int, dict], current: str | Non
         or row.get("observedAt") != current
     ):
         return None
+    if "_depth_price" in row:
+        return row["_depth_price"]
     return csv_number(row["minBuyout"])
 
 
@@ -472,6 +507,124 @@ def median_7d_buyout(
     if span_hours < min_hours:
         return None
     return median_copper([val for _, val in window])
+
+
+def capped_price(min_buyout: int | None, median_now: int | None, median_7d: Fraction | None) -> int | None:
+    """Depth-aware fallback price: min(max(minBuyout, 0.7 * 7d median), current median)."""
+    if min_buyout is None:
+        return None
+    price = Fraction(min_buyout)
+    if median_7d:
+        price = max(price, DEPTH_CAP * median_7d)
+    if median_now:
+        price = min(price, Fraction(median_now))
+    return half_up(price)
+
+
+def is_thin_listing(quantity, sales_per_day) -> bool:
+    """Thin when under THIN_MIN_UNITS listed, or under THIN_HOURS_OF_SALES of sales listed.
+
+    The literal "quantity < 3 x salesPerDay" rule flagged 87 of 89 items on
+    this house (most shelves hold well under a day of sales), so the window
+    is hours of sales and lives in watchlist settings as thin_hours_of_sales.
+    """
+    if quantity in ("", None):
+        return False
+    qty = float(quantity)
+    if qty < THIN_MIN_UNITS:
+        return True
+    if sales_per_day in ("", None):
+        return False
+    return qty < float(sales_per_day) * THIN_HOURS_OF_SALES / 24
+
+
+def depth_series(
+    rows: list[dict],
+    item_id: int,
+    *,
+    rows_by_id: dict[int, list[dict]] | None = None,
+) -> list[dict]:
+    """One depth-aware price per stored snapshot, oldest first.
+
+    Each point's 7d median only uses minBuyouts observed up to that point,
+    so history is priced the same way the current snapshot is.
+    """
+    snaps: list[tuple[float, dict]] = []
+    for row in unique_buyout_snapshots(rows, item_id, rows_by_id=rows_by_id):
+        observed = parse_observed(row.get("observedAt"))
+        if observed is not None:
+            snaps.append((observed.timestamp(), row))
+    snaps.sort(key=lambda pair: pair[0])
+    out: list[dict] = []
+    hist: list[tuple[float, int]] = []
+    for ts, row in snaps:
+        raw = csv_number(row.get("minBuyout"))
+        if raw is None:
+            continue
+        hist.append((ts, raw))
+        window = [(t, v) for t, v in hist if ts - 168 * 3600 <= t <= ts]
+        med7 = None
+        if len(window) >= 2 and (ts - min(t for t, _ in window)) / 3600 >= 24:
+            med7 = median_copper([v for _, v in window])
+        out.append({
+            "ts": ts,
+            "observedAt": row.get("observedAt"),
+            "raw": raw,
+            "price": capped_price(raw, csv_number(row.get("median")), med7),
+            "quantity": csv_number(row.get("quantity")),
+            "thin": is_thin_listing(row.get("quantity"), row.get("salesPerDay")),
+        })
+    return out
+
+
+class DepthPriced(dict):
+    """latest_priced() output with depth-aware price and thin flag per row."""
+
+
+def depth_priced(
+    rows: list[dict],
+    priced: dict[int, dict] | None = None,
+    rows_by_id: dict[int, list[dict]] | None = None,
+) -> DepthPriced:
+    if isinstance(priced, DepthPriced):
+        return priced
+    priced = latest_priced(rows) if priced is None else priced
+    rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
+    out = DepthPriced()
+    for item_id, row in priced.items():
+        copy = dict(row)
+        raw = csv_number(row.get("minBuyout"))
+        med7 = median_7d_buyout(rows, item_id, row.get("observedAt"), rows_by_id=rows_by_id)
+        copy["_raw_min"] = raw
+        copy["_depth_price"] = capped_price(raw, csv_number(row.get("median")), med7)
+        copy["_thin"] = is_thin_listing(row.get("quantity"), row.get("salesPerDay"))
+        out[item_id] = copy
+    return out
+
+
+def raw_min_buyout(item_id: int, priced: dict[int, dict], current: str | None) -> int | None:
+    row = priced.get(int(item_id))
+    if row is None or row.get("minBuyout") in ("", None) or not current or row.get("observedAt") != current:
+        return None
+    return csv_number(row["minBuyout"])
+
+
+def item_thin(item_id: int, priced: dict[int, dict], current: str | None) -> bool:
+    row = priced.get(int(item_id))
+    if row is None or not current or row.get("observedAt") != current:
+        return False
+    if "_thin" in row:
+        return bool(row["_thin"])
+    return is_thin_listing(row.get("quantity"), row.get("salesPerDay"))
+
+
+def vendor_item_ids(watch: dict) -> set[int]:
+    return {int(it["id"]) for it in watch.get("items") or [] if it.get("vendor")}
+
+
+def thin_label(item_id: int, name: str, priced: dict[int, dict], current: str | None) -> str:
+    qty = current_quantity(item_id, priced, current)
+    return f"{name.lower()} (thin, {qty if qty is not None else 'n/a'} listed)"
 
 
 def current_quantity(item_id: int, priced: dict[int, dict], current: str | None) -> int | None:
@@ -595,6 +748,12 @@ def reagent_caps(reagent_id: int, watch: dict, priced: dict[int, dict], current:
         sell = current_min_buyout(int(recipe["id"]), priced, current)
         if sell is None:
             continue
+        if item_thin(int(recipe["id"]), priced, current) or any(
+            item_thin(int(r["id"]), priced, current)
+            for r in recipe.get("reagents") or []
+            if int(r["id"]) not in vendor_item_ids(watch)
+        ):
+            continue
         this_price = current_min_buyout(reagent_id, priced, current)
         if this_price is None:
             continue
@@ -639,9 +798,9 @@ def buy_signals(
     current: str | None = None,
     rows_by_id: dict[int, list[dict]] | None = None,
 ) -> list[dict]:
-    priced = latest_priced(rows) if priced is None else priced
-    current = market_observed(priced) if current is None else current
     rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
+    priced = depth_priced(rows, priced, rows_by_id)
+    current = market_observed(priced) if current is None else current
     settings = watch.get("settings") or {}
     below = as_fraction(setting_val(settings, "buy_below_median", 0.0))
     confidence_hours = float(setting_val(settings, "median_confidence_hours", 24))
@@ -651,10 +810,17 @@ def buy_signals(
             continue
         item_id = int(item["id"])
         current_price = current_min_buyout(item_id, priced, current)
+        thin = item_thin(item_id, priced, current)
         listed = current_quantity(item_id, priced, current)
+        end_dt = parse_observed(current)
+        depth_24h = [
+            point["price"]
+            for point in depth_series(rows, item_id, rows_by_id=rows_by_id)
+            if end_dt is not None and point["price"] is not None and end_dt.timestamp() - 24 * 3600 <= point["ts"] <= end_dt.timestamp()
+        ]
         buyouts_24h = window_buyouts(rows, item_id, current, 24, rows_by_id=rows_by_id)
         buyouts_7d = window_buyouts(rows, item_id, current, 168, rows_by_id=rows_by_id)
-        median_24h = median_copper(buyouts_24h)
+        median_24h = median_copper(depth_24h)
         span = history_span_hours(rows, item_id, rows_by_id=rows_by_id)
         has_7d = span is not None and span >= 168
         median_7d = median_copper(buyouts_7d) if has_7d else None
@@ -677,6 +843,8 @@ def buy_signals(
         if current_price is not None:
             if vendor_price is not None and current_price > vendor_price:
                 signal = "buy from vendor"
+            elif thin:
+                signal = "thin"
             else:
                 under_target = target_c is not None and current_price <= target_c
                 cheap = (
@@ -709,6 +877,7 @@ def buy_signals(
             "vendor_stack": item.get("vendor_stack"),
             "low_confidence": low_confidence,
             "signal": signal,
+            "thin": thin,
         })
     return out
 
@@ -851,7 +1020,8 @@ def herb_rows(
     rows_by_id: dict[int, list[dict]] | None = None,
 ) -> tuple[list[dict], list[str]]:
     """Latest snapshot stats for each herb, plus names with no price this snapshot."""
-    priced = latest_priced(rows) if priced is None else priced
+    rows_by_id_arg = rows_by_id
+    priced = depth_priced(rows, priced, rows_by_id_arg)
     market = market_observed(priced) if current is None else current
     today = latest_paris_day(rows, current=market) if today is None else today
     rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
@@ -871,7 +1041,7 @@ def herb_rows(
         if snap is None or not on_latest:
             missing.append(item["name"])
             continue
-        buy = csv_number(snap.get("minBuyout"))
+        buy = current_min_buyout(item_id, priced, market)
         med = csv_number(snap.get("median"))
         listed = csv_number(snap.get("quantity"))
         sales = csv_number(snap.get("salesPerDay"), "float")
@@ -888,6 +1058,7 @@ def herb_rows(
                 "farm_value": farm_value(med, sales, listed),
                 "today": today_row,
                 "on_latest": on_latest,
+                "thin": item_thin(item_id, priced, market),
             }
         )
     return ranked, missing
@@ -1267,35 +1438,30 @@ def alerts_for(
         else:
             thresholds[item_id] = default_pct
     for row in added:
-        buyout = csv_number(row.get("minBuyout"))
-        if buyout is None:
+        if csv_number(row.get("minBuyout")) is None:
             continue
         item_id = int(row["item_id"])
         item = by_id.get(item_id)
         if item and is_herb(item) and herb_alerts == "reagent_herbs_only" and not is_reagent_herb(item):
             continue
+        if is_thin_listing(row.get("quantity"), row.get("salesPerDay")):
+            continue
         row_dt = row_time(row) or now.astimezone(timezone.utc)
         row_ts = row_dt.timestamp()
         cutoff_ts = row_ts - 24 * 3600
-        prior_by_obs: dict[str, int] = {}
-        for other in existing_by_id.get(item_id, []):
-            other_buyout = csv_number(other.get("minBuyout"))
-            if other_buyout is None:
-                continue
-            other_dt = row_time(other)
-            if other_dt is None:
-                continue
-            other_ts = other_dt.timestamp()
-            if cutoff_ts <= other_ts < row_ts:
-                obs_key = str(other.get("observedAt") or other_ts)
-                prior_by_obs[obs_key] = other_buyout
-        window = list(prior_by_obs.values())
+        history = list(existing_by_id.get(item_id, [])) + [row]
+        series = depth_series(history, item_id, rows_by_id={item_id: history})
+        point = next((pt for pt in series if str(pt["observedAt"]) == str(row.get("observedAt"))), None)
+        if point is None or point["price"] is None:
+            continue
+        price = point["price"]
+        window = [pt["price"] for pt in series if pt["price"] is not None and cutoff_ts <= pt["ts"] < row_ts]
         if not window:
             continue
         med = median_copper(window)
         if not med:
             continue
-        pct = (Fraction(buyout) - med) / med * 100
+        pct = (Fraction(price) - med) / med * 100
         threshold = thresholds.get(item_id, default_pct)
         if abs(pct) < threshold:
             continue
@@ -1304,7 +1470,7 @@ def alerts_for(
         stamp = str(row.get("timestamp_paris") or "")
         hhmm = format_paris_clock(row.get("observedAt")) or (stamp[11:16] if len(stamp) >= 16 else "")
         lines.append(
-            f"{name} min buyout {copper(buyout)}, {direction} {abs(half_up(pct))}% vs 24h median {copper(med)} ({hhmm} paris)"
+            f"{name} price {copper(price)}, {direction} {abs(half_up(pct))}% vs 24h median {copper(med)} ({hhmm} paris)"
         )
     return lines
 
@@ -1319,10 +1485,10 @@ def price_table(
     today: str | None = None,
     rows_by_id: dict[int, list[dict]] | None = None,
 ) -> list[dict]:
-    priced = latest_priced(rows) if priced is None else priced
+    rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
+    priced = depth_priced(rows, priced, rows_by_id)
     current = market_observed(priced) if current is None else current
     today = latest_paris_day(rows, current=current) if today is None else today
-    rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
     out = []
     for item in watch_items:
         item_id = int(item["id"])
@@ -1331,7 +1497,9 @@ def price_table(
         rec = {
             "id": item_id,
             "name": item["name"],
-            "min_buyout": money(csv_number(snap["minBuyout"]) if snap else None),
+            "min_buyout": money(current_min_buyout(item_id, priced, current)),
+            "raw_min": money(raw_min_buyout(item_id, priced, current)),
+            "thin": item_thin(item_id, priced, current),
             "median": money(median_7d_buyout(rows, item_id, current, rows_by_id=rows_by_id)),
             "today_high": range_cell(day, "high"),
             "today_low": range_cell(day, "low"),
@@ -1374,9 +1542,9 @@ def build_dashboard(
     herbs_data: tuple[list[dict], list[str]] | None = None,
 ) -> dict:
     settings = watch.get("settings") or {}
-    priced = latest_priced(rows) if priced is None else priced
-    current = market_observed(priced) if current is None else current
     rows_by_id = group_rows_by_id(rows) if rows_by_id is None else rows_by_id
+    priced = depth_priced(rows, priced, rows_by_id)
+    current = market_observed(priced) if current is None else current
     today = latest_paris_day(rows, current=current)
     report = margins(watch, rows, priced=priced, current=current) if report is None else report
     signals = buy_signals(watch, rows, priced=priced, current=current, rows_by_id=rows_by_id) if signals is None else signals
@@ -1412,7 +1580,13 @@ def build_dashboard(
             "gold_per_hour": tone_money(entry["gold_per_hour"]) if entry.get("gold_per_hour") is not None else {"copper": None, "text": "", "tone": ""},
             "sort": float(entry["gold_per_hour"]) if entry.get("gold_per_hour") is not None else None,
             "cooldown": bool(entry.get("cooldown_seconds")),
+            "thin": bool(entry.get("thin")),
+            "price_thin": bool(entry.get("output_thin")),
+            "thin_note": entry.get("thin_note") or "",
         }
+        if entry.get("thin"):
+            rec["gold_per_hour"] = {"copper": None, "text": "thin", "tone": ""}
+            rec["profit_per_item"] = {"copper": None, "text": "thin", "tone": ""}
         if entry.get("buff"):
             rec["buff"] = entry["buff"]
         gold_rows.append(rec)
@@ -1463,6 +1637,7 @@ def build_dashboard(
             "target": money_blank(row["target"]),
             "max_buy": money_blank(row["max_buy"]),
             "vendor": money_blank(row["vendor_price"]),
+            "thin": bool(row.get("thin")),
         })
         snaps_24h = "" if not row["snapshots_24h"] else str(row["snapshots_24h"])
         snaps_7d = "" if not row["snapshots_7d"] else str(row["snapshots_7d"])
@@ -1480,6 +1655,7 @@ def build_dashboard(
             "median_7d": money_blank(row["median_7d"]),
             "vs_7d": format_pct(row["vs_7d"]),
             "snapshots_7d": snaps_7d,
+            "thin": bool(row.get("thin")),
         })
 
     alchemy, cooking = [], []
@@ -1500,8 +1676,11 @@ def build_dashboard(
                 "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
-                "margin_craft": tone_money(entry["margin_per_craft"]),
-                "margin_item": tone_money(entry["margin_per_item"]),
+                "margin_craft": tone_money(entry["margin_per_craft"]) if not entry.get("thin") else {"copper": None, "text": "thin", "tone": ""},
+                "margin_item": tone_money(entry["margin_per_item"]) if not entry.get("thin") else {"copper": None, "text": "thin", "tone": ""},
+                "thin": bool(entry.get("thin")),
+                "price_thin": bool(entry.get("output_thin")),
+                "thin_note": entry.get("thin_note") or "",
             }
             if entry.get("buff"):
                 cooking_rec["buff"] = entry["buff"]
@@ -1516,7 +1695,10 @@ def build_dashboard(
                 "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
-                "margin_craft": tone_money(entry["margin_per_craft"]),
+                "margin_craft": tone_money(entry["margin_per_craft"]) if not entry.get("thin") else {"copper": None, "text": "thin", "tone": ""},
+                "thin": bool(entry.get("thin")),
+                "price_thin": bool(entry.get("output_thin")),
+                "thin_note": entry.get("thin_note") or "",
             })
 
     herb_payload = []
@@ -1542,6 +1724,7 @@ def build_dashboard(
             "today_low": range_cell(today_row, "low"),
             "change_24h": change_pct(rows, item_id, 24, current=current, rows_by_id=rows_by_id),
             "change_7d": change_pct(rows, item_id, 168, current=current, rows_by_id=rows_by_id),
+            "thin": bool(row.get("thin")),
         })
     items_by_name = {it["name"]: it for it in watch.get("items") or []}
     for name in missing_herbs:
@@ -1653,8 +1836,11 @@ def build_dashboard(
             elif cd_profit is not None:
                 follow.append(f"{arcanite['name'].lower()} is negative at {arcanite['profit']['text']} per cooldown ({arcanite['cooldown']}).")
         thin_named = [row["name"].lower() for row in scored if 0 <= row["sort"] < 20000]
+        thin_crafts = [row["name"].lower() for row in gold_rows if row.get("thin")]
+        if thin_crafts:
+            follow.append(f"{len(thin_crafts)} craft{'s' if len(thin_crafts) != 1 else ''} show thin instead of a profit because the output or a reagent has under 3 hours of sales listed.")
         if thin_named:
-            follow.append(f"{thin_named[-1]} is a thin profit at these prices.")
+            follow.append(f"{thin_named[-1]} is a slim profit at these prices.")
         gold_body = " ".join(follow) if follow else "losing crafts show a negative rate."
     else:
         gold_lead = "no listed crafts had a gold-per-hour this snapshot."
@@ -1768,6 +1954,57 @@ def build_dashboard(
     }
 
 
+def format_age(minutes: float | None) -> str:
+    if minutes is None:
+        return "n/a"
+    total = max(0, int(minutes))
+    hours, mins = divmod(total, 60)
+    return f"{hours}h {mins}m" if hours else f"{mins} min"
+
+
+def status_block(current: str | None, built: datetime, api_error: str | None = None) -> dict:
+    """Freshness block for data.json: snapshot age at build time and why it is stale."""
+    observed = parse_observed(current)
+    age = (built.astimezone(timezone.utc) - observed).total_seconds() / 60 if observed else None
+    stale = age is None or age > STALE_MINUTES
+    clock = format_paris_clock(current) if current else "n/a"
+    if api_error:
+        reason = f"API failed ({api_error})"
+    elif stale:
+        reason = f"ahledger scan late (last scan {clock} paris)"
+    else:
+        reason = None
+    return {
+        "observed_at": current,
+        "observed_paris": clock,
+        "built_at": built.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "built_paris": built.astimezone(PARIS).strftime("%H:%M"),
+        "age_minutes": None if age is None else round(age, 1),
+        "age_text": format_age(age),
+        "stale": stale,
+        "stale_after_minutes": STALE_MINUTES,
+        "reason": reason,
+        "depth_source": DEPTH_SOURCE,
+        "depth_note": "no listing depth in the ahledger api; prices are min buyout capped at 0.7x our 7d median and at the current median. thin = under 20 units or under 3 hours of sales listed.",
+    }
+
+
+def thin_items(watch: dict, priced: dict[int, dict], current: str | None) -> list[dict]:
+    out = []
+    for item in watch.get("items") or []:
+        item_id = int(item["id"])
+        if item_thin(item_id, priced, current):
+            row = priced.get(item_id) or {}
+            out.append({
+                "id": item_id,
+                "name": item["name"],
+                "listed": csv_number(row.get("quantity")),
+                "sales_per_day": csv_number(row.get("salesPerDay"), "float"),
+                "price": current_min_buyout(item_id, priced, current),
+            })
+    return out
+
+
 def _escape_inline_json(payload: str) -> str:
     return (
         payload.replace("&", "\\u0026")
@@ -1813,19 +2050,30 @@ def main() -> int:
         return 0
 
     before_existing = existing
+    api_error: str | None = None
     if not args.margins_only:
         ids = [int(it["id"]) for it in items]
-        tooltip = pull_tooltip(ids)
-        LAST_TOOLTIP_PATH.write_text(json.dumps(tooltip, indent=2) + "\n")
-        now = generated.isoformat(sep=" ", timespec="seconds")
-        appended, skipped, added = append_prices(tooltip, existing, now)
-        print(f"pull {now} europe/paris: appended {appended} rows, skipped {skipped} unchanged observedAt")
-        existing = load_prices()
+        try:
+            tooltip = pull_tooltip(ids)
+            if not tooltip.get("items"):
+                raise ValueError("empty response")
+        except urllib.error.HTTPError as exc:
+            api_error = f"HTTP {exc.code}"
+        except Exception as exc:  # timeouts, bad json, empty payload
+            api_error = f"{type(exc).__name__}: {exc}"[:160]
+        if api_error:
+            print(f"api pull failed: {api_error}; rebuilding from prices.csv")
+        else:
+            LAST_TOOLTIP_PATH.write_text(json.dumps(tooltip, indent=2) + "\n")
+            now = generated.isoformat(sep=" ", timespec="seconds")
+            appended, skipped, added = append_prices(tooltip, existing, now)
+            print(f"pull {now} europe/paris: appended {appended} rows, skipped {skipped} unchanged observedAt")
+            existing = load_prices()
 
-    priced = latest_priced(existing)
+    rows_by_id = group_rows_by_id(existing)
+    priced = depth_priced(existing, latest_priced(existing), rows_by_id)
     current = market_observed(priced)
     today = latest_paris_day(existing, current=current)
-    rows_by_id = group_rows_by_id(existing)
 
     report = margins(watch, existing, priced=priced, current=current)
     print_margins(report, watch.get("settings") or {})
@@ -1860,10 +2108,16 @@ def main() -> int:
         signals=signals,
         herbs_data=herbs_data,
     )
+    status = status_block(current, generated, api_error)
+    status["thin_items"] = thin_items(watch, priced, current)
+    data["status"] = status
     write_site(data)
     observed = data["meta"]["latest_observed_at"]
     write_run({
-        "ok": True,
+        "ok": api_error is None,
+        "api_error": api_error,
+        "stale": status["stale"],
+        "reason": status["reason"],
         "empty": False,
         "appended": appended,
         "skipped": skipped,

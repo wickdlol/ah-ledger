@@ -455,9 +455,15 @@
       <div id="craft-callouts"></div>
 
       <section class="block" id="gold-hour">
-        <h2>gold/hour</h2>
+        <h2>cooking gold/hour</h2>
         <p class="caption">batches of 100 plus 2 minutes overhead. cooking includes masterchef 5/5. every profit number is after the 5% ah cut: sale revenue is 0.95 × price × expected yield, and mats stay at full price. price is depth-aware: min buyout, raised to at least 0.7× our 7d median of min buyouts and capped at the current listing median, so one cheap listing can't set it. a craft whose output or ah-bought reagent is thin (under 20 or under 3 hours of sales listed) shows thin instead of a profit. g/hr = batch profit ÷ batch time. losing crafts show a negative rate. blank cells mean the item wasn't listed this snapshot, or the recipe has a cooldown so it isn't scored as a 100-craft batch.</p>
-        <div class="table-wrap" id="gold-table"></div>
+        <div class="table-wrap" id="gold-table-cooking"></div>
+      </section>
+
+      <section class="block" id="gold-hour-alchemy">
+        <h2>alchemy gold/hour</h2>
+        <p class="caption">same math as cooking, without masterchef: batches of 100 plus 2 minutes overhead, profit after the 5% ah cut, depth-aware prices, thin crafts show thin.</p>
+        <div class="table-wrap" id="gold-table-alchemy"></div>
         <p class="note" id="arcanite-note"></p>
       </section>
 
@@ -911,7 +917,8 @@
 
     function renderCrafting() {
       document.getElementById("toc").innerHTML = [
-        ["gold-hour", "gold/hour"],
+        ["gold-hour", "cooking gold/hour"],
+        ["gold-hour-alchemy", "alchemy gold/hour"],
         ["buy-or-wait", "buy or wait"],
         ["buy-history", "vs recent prices"],
         ["alchemy", "alchemy"],
@@ -926,16 +933,15 @@
       document.getElementById("craft-callouts").innerHTML = callout(DATA.callouts.gold);
       document.getElementById("buy-callout").innerHTML = callout(DATA.callouts.buy);
 
-      const goldRows = DATA.gold_hour.map((r) =>
-        `<tr>${recipeCell(r.name, r.buff)}${withThin(priceWithTargetCell(r.price, r.id, r.name, targetSellStore, "sell @", "Target sell price for"), r.price_thin, r.listed, r.thin_note)}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper), r.thin_note || "")}</tr>`
-      ).join("");
-      renderSortableTable(
-        "gold-table",
-        ["recipe", "price", "median 7d", "listed", "mat cost", "sales/day", "sales 7d", "cast time", "batch time", "batch profit", "profit/item", "g/hr"],
-        goldRows,
-        ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"]
-      );
-      bindTargetPriceInputs("gold-table", targetSellStore);
+      const goldRowHtml = (r) =>
+        `<tr>${recipeCell(r.name, r.buff)}${withThin(priceWithTargetCell(r.price, r.id, r.name, targetSellStore, "sell @", "Target sell price for"), r.price_thin, r.listed, r.thin_note)}${cell(r.median ?? { copper: null, text: "n/a" })}${cell(r.listed ?? "n/a", "num")}${cell(r.mat_cost ?? { copper: null, text: "n/a" }, null, undefined, r.mat_cost_breakdown || "")}${salesCell(r.sales)}${pctCell(r.sales_7d ?? "n/a", SALES_7D_NA_TITLE)}${durCell(r.cast)}${durCell(r.batch_time)}${cell(r.batch_profit)}${cell(r.profit_per_item ?? { copper: null, text: "n/a", tone: "" }, null, r.profit_per_item_sort ?? (r.profit_per_item && r.profit_per_item.copper))}${cell(r.gold_per_hour, null, r.sort ?? (r.gold_per_hour && r.gold_per_hour.copper), r.thin_note || "")}</tr>`;
+      const goldCols = ["recipe", "price", "median 7d", "listed", "mat cost", "sales/day", "sales 7d", "cast time", "batch time", "batch profit", "profit/item", "g/hr"];
+      const goldAlign = ["start", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end", "end"];
+      const isCooking = (r) => (r.profession || "") === "cooking";
+      renderSortableTable("gold-table-cooking", goldCols, DATA.gold_hour.filter(isCooking).map(goldRowHtml).join(""), goldAlign);
+      renderSortableTable("gold-table-alchemy", goldCols, DATA.gold_hour.filter((r) => !isCooking(r)).map(goldRowHtml).join(""), goldAlign);
+      bindTargetPriceInputs("gold-table-cooking", targetSellStore);
+      bindTargetPriceInputs("gold-table-alchemy", targetSellStore);
       const cooldowns = (DATA.cooldown_recipes && DATA.cooldown_recipes.length)
         ? DATA.cooldown_recipes
         : (DATA.arcanite ? [DATA.arcanite] : []);

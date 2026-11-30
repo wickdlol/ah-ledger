@@ -1565,6 +1565,7 @@ def build_dashboard(
         rec = {
             "id": entry["id"],
             "name": entry["name"],
+            "profession": entry.get("profession") or "alchemy",
             "price": money(entry["min_buyout"]),
             "median": rec_median,
             "listed": rec_listed,

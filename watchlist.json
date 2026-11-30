@@ -136,10 +136,14 @@
       "name": "Ghost Mushroom",
       "role": "reagent",
       "used_in": [
-        "Elixir of Shadow Power"
+        "Elixir of Shadow Power",
+        "Elixir of Ferocity",
+        "Caustic Smog Potion"
       ],
       "qty": {
-        "Elixir of Shadow Power": 3
+        "Elixir of Shadow Power": 3,
+        "Elixir of Ferocity": 1,
+        "Caustic Smog Potion": 2
       },
       "vendor": false,
       "tags": [
@@ -154,12 +158,32 @@
       "used_in": [
         "Elixir of Shadow Power",
         "Arcane Elixir",
-        "Greater Nature Protection Potion"
+        "Greater Nature Protection Potion",
+        "Elixir of the Grizzly",
+        "Elixir of Wicked Regeneration",
+        "Elixir of Ferocity",
+        "Caustic Smog Potion",
+        "Elixir of the Phalanx",
+        "Dragonfire Potion",
+        "Elixir of Greater Fortitude",
+        "Greater Cleric's Elixir",
+        "Greater Mageblood Elixir",
+        "Elixir of Greater Spirit"
       ],
       "qty": {
         "Elixir of Shadow Power": 1,
         "Arcane Elixir": 1,
-        "Greater Nature Protection Potion": 1
+        "Greater Nature Protection Potion": 1,
+        "Elixir of the Grizzly": 1,
+        "Elixir of Wicked Regeneration": 1,
+        "Elixir of Ferocity": 1,
+        "Caustic Smog Potion": 1,
+        "Elixir of the Phalanx": 1,
+        "Dragonfire Potion": 1,
+        "Elixir of Greater Fortitude": 1,
+        "Greater Cleric's Elixir": 1,
+        "Greater Mageblood Elixir": 1,
+        "Elixir of Greater Spirit": 1
       },
       "vendor": true,
       "vendor_price": 500,
@@ -195,10 +219,16 @@
       "name": "Blindweed",
       "role": "reagent",
       "used_in": [
-        "Arcane Elixir"
+        "Arcane Elixir",
+        "Elixir of the Grizzly",
+        "Major Frenzy Potion",
+        "Greater Mageblood Elixir"
       ],
       "qty": {
-        "Arcane Elixir": 1
+        "Arcane Elixir": 1,
+        "Elixir of the Grizzly": 1,
+        "Major Frenzy Potion": 2,
+        "Greater Mageblood Elixir": 3
       },
       "vendor": false,
       "tags": [
@@ -561,11 +591,18 @@
     {
       "id": 3369,
       "name": "Grave Moss",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Caustic Smog Potion"
+      ],
+      "qty": {
+        "Caustic Smog Potion": 2
+      },
       "vendor": false,
-      "herbalism_skill": 120
+      "herbalism_skill": 120,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 249424,
@@ -606,20 +643,36 @@
     {
       "id": 4625,
       "name": "Firebloom",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Dragonfire Potion"
+      ],
+      "qty": {
+        "Dragonfire Potion": 2
+      },
       "vendor": false,
-      "herbalism_skill": 205
+      "herbalism_skill": 205,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 8831,
       "name": "Purple Lotus",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Greater Cleric's Elixir",
+        "Elixir of Greater Spirit"
+      ],
+      "qty": {
+        "Greater Cleric's Elixir": 1,
+        "Elixir of Greater Spirit": 2
+      },
       "vendor": false,
-      "herbalism_skill": 210
+      "herbalism_skill": 210,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 8153,
@@ -633,11 +686,22 @@
     {
       "id": 8836,
       "name": "Arthas' Tears",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Greater Cleric's Elixir",
+        "Greater Mageblood Elixir",
+        "Elixir of Greater Spirit"
+      ],
+      "qty": {
+        "Greater Cleric's Elixir": 3,
+        "Greater Mageblood Elixir": 2,
+        "Elixir of Greater Spirit": 3
+      },
       "vendor": false,
-      "herbalism_skill": 220
+      "herbalism_skill": 220,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 249274,
@@ -651,64 +715,120 @@
     {
       "id": 8838,
       "name": "Sungrass",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Major Mender's Potion",
+        "Elixir of the Phalanx",
+        "Elixir of Greater Fortitude"
+      ],
+      "qty": {
+        "Major Mender's Potion": 1,
+        "Elixir of the Phalanx": 4,
+        "Elixir of Greater Fortitude": 4
+      },
       "vendor": false,
-      "herbalism_skill": 230
+      "herbalism_skill": 230,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 8846,
       "name": "Gromsblood",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Elixir of the Grizzly",
+        "Elixir of Ferocity"
+      ],
+      "qty": {
+        "Elixir of the Grizzly": 3,
+        "Elixir of Ferocity": 3
+      },
       "vendor": false,
-      "herbalism_skill": 250
+      "herbalism_skill": 250,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 13464,
       "name": "Golden Sansam",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Elixir of Wicked Regeneration",
+        "Elixir of the Phalanx"
+      ],
+      "qty": {
+        "Elixir of Wicked Regeneration": 3,
+        "Elixir of the Phalanx": 2
+      },
       "vendor": false,
-      "herbalism_skill": 260
+      "herbalism_skill": 260,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 13463,
       "name": "Dreamfoil",
-      "role": "herb",
+      "role": "reagent",
       "used_in": [
-        "Greater Nature Protection Potion"
+        "Greater Nature Protection Potion",
+        "Elixir of Wicked Regeneration",
+        "Major Spellblasting Potion",
+        "Elixir of the Owl",
+        "Major Mender's Potion"
       ],
       "qty": {
-        "Greater Nature Protection Potion": 1
+        "Greater Nature Protection Potion": 1,
+        "Elixir of Wicked Regeneration": 2,
+        "Major Spellblasting Potion": 2,
+        "Elixir of the Owl": 4,
+        "Major Mender's Potion": 3
       },
       "vendor": false,
-      "herbalism_skill": 270
+      "herbalism_skill": 270,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 13465,
       "name": "Mountain Silversage",
-      "role": "herb",
+      "role": "reagent",
       "used_in": [
-        "Sage's Tea"
+        "Sage's Tea",
+        "Major Spellblasting Potion",
+        "Elixir of the Owl",
+        "Dragonfire Potion"
       ],
       "qty": {
-        "Sage's Tea": 2
+        "Sage's Tea": 2,
+        "Major Spellblasting Potion": 1,
+        "Elixir of the Owl": 2,
+        "Dragonfire Potion": 2
       },
       "vendor": false,
-      "herbalism_skill": 280
+      "herbalism_skill": 280,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 13466,
       "name": "Plaguebloom",
-      "role": "herb",
-      "used_in": [],
-      "qty": {},
+      "role": "reagent",
+      "used_in": [
+        "Major Frenzy Potion"
+      ],
+      "qty": {
+        "Major Frenzy Potion": 3
+      },
       "vendor": false,
-      "herbalism_skill": 285
+      "herbalism_skill": 285,
+      "tags": [
+        "herb"
+      ]
     },
     {
       "id": 13467,
@@ -986,6 +1106,139 @@
     {
       "id": 7676,
       "name": "Thistle Tea",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250351,
+      "name": "Elixir of the Grizzly",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250943,
+      "name": "Major Frenzy Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 18256,
+      "name": "Imbued Vial",
+      "role": "reagent",
+      "used_in": [
+        "Major Frenzy Potion",
+        "Major Spellblasting Potion",
+        "Elixir of the Owl",
+        "Major Mender's Potion"
+      ],
+      "qty": {
+        "Major Frenzy Potion": 1,
+        "Major Spellblasting Potion": 1,
+        "Elixir of the Owl": 1,
+        "Major Mender's Potion": 1
+      },
+      "vendor": true,
+      "vendor_price": 30000,
+      "vendor_stack": 1,
+      "vendor_stack_price": 30000
+    },
+    {
+      "id": 250336,
+      "name": "Elixir of Wicked Regeneration",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250937,
+      "name": "Major Spellblasting Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250337,
+      "name": "Elixir of the Owl",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250949,
+      "name": "Major Mender's Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250350,
+      "name": "Elixir of Ferocity",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250951,
+      "name": "Caustic Smog Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250329,
+      "name": "Elixir of the Phalanx",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250953,
+      "name": "Dragonfire Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250335,
+      "name": "Elixir of Greater Fortitude",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250333,
+      "name": "Greater Cleric's Elixir",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250341,
+      "name": "Greater Mageblood Elixir",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 250347,
+      "name": "Elixir of Greater Spirit",
       "role": "crafted",
       "used_in": [],
       "qty": {},
@@ -1462,6 +1715,323 @@
       "profession": "cooking",
       "cast_time_seconds": 3,
       "buff": "ENERGY"
+    },
+    "Elixir of the Grizzly": {
+      "id": 250351,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "qty": 3
+        },
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Major Frenzy Potion": {
+      "id": 250943,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13466,
+          "name": "Plaguebloom",
+          "qty": 3
+        },
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "qty": 2
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of Wicked Regeneration": {
+      "id": 250336,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "qty": 3
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Major Spellblasting Potion": {
+      "id": 250937,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 2
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "qty": 1
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of the Owl": {
+      "id": 250337,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 4
+        },
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "qty": 2
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Major Mender's Potion": {
+      "id": 250949,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 3
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "qty": 1
+        },
+        {
+          "id": 18256,
+          "name": "Imbued Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of Ferocity": {
+      "id": 250350,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8846,
+          "name": "Gromsblood",
+          "qty": 3
+        },
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Caustic Smog Potion": {
+      "id": 250951,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8845,
+          "name": "Ghost Mushroom",
+          "qty": 2
+        },
+        {
+          "id": 3369,
+          "name": "Grave Moss",
+          "qty": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of the Phalanx": {
+      "id": 250329,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13464,
+          "name": "Golden Sansam",
+          "qty": 2
+        },
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "qty": 4
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Dragonfire Potion": {
+      "id": 250953,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 13465,
+          "name": "Mountain Silversage",
+          "qty": 2
+        },
+        {
+          "id": 4625,
+          "name": "Firebloom",
+          "qty": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of Greater Fortitude": {
+      "id": 250335,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8838,
+          "name": "Sungrass",
+          "qty": 4
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Greater Cleric's Elixir": {
+      "id": 250333,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "qty": 3
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Greater Mageblood Elixir": {
+      "id": 250341,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8839,
+          "name": "Blindweed",
+          "qty": 3
+        },
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "qty": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Elixir of Greater Spirit": {
+      "id": 250347,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 8836,
+          "name": "Arthas' Tears",
+          "qty": 3
+        },
+        {
+          "id": 8831,
+          "name": "Purple Lotus",
+          "qty": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
     }
   }
 }

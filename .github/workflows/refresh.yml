@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -51,20 +53,30 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prices.csv
-          if git diff --cached --quiet; then
-            echo "prices.csv already matches; nothing to commit"
-            exit 0
-          fi
-          APPENDED=$(python3 -c "import json; print(json.load(open('run.json'))['appended'])")
-          OBSERVED=$(python3 -c "import json; print(json.load(open('run.json')).get('latestObservedParis') or '')")
-          git commit -m "ah snapshot: appended ${APPENDED} rows (${OBSERVED})"
-          if ! git push; then
-            git checkout -- docs/index.html docs/data.json
-            git pull --rebase origin "${GITHUB_REF_NAME:-main}"
-            git push
-            python3 scrape.py --margins-only
-          fi
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          MAX_ATTEMPTS=5
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            git add prices.csv
+            if git diff --cached --quiet; then
+              echo "prices.csv already matches origin/${BRANCH}; nothing to commit"
+              exit 0
+            fi
+            APPENDED=$(python3 -c "import json; print(json.load(open('run.json'))['appended'])")
+            OBSERVED=$(python3 -c "import json; print(json.load(open('run.json')).get('latestObservedParis') or '')")
+            git commit -m "ah snapshot: appended ${APPENDED} rows (${OBSERVED})"
+            if git push origin "HEAD:${BRANCH}"; then
+              exit 0
+            fi
+            if [ "$attempt" -eq "$MAX_ATTEMPTS" ]; then
+              echo "failed to push prices.csv after ${MAX_ATTEMPTS} attempts"
+              exit 1
+            fi
+            echo "push rejected (attempt ${attempt}/${MAX_ATTEMPTS}); syncing with origin/${BRANCH} and rerunning scrape"
+            git fetch origin "${BRANCH}"
+            git reset --hard FETCH_HEAD
+            sleep $((attempt * 2))
+            python3 scrape.py
+          done
 
       - name: Configure Pages
         if: ${{ steps.scrape.outputs.should_deploy == 'true' }}

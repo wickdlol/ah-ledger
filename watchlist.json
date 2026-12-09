@@ -1251,6 +1251,30 @@
       "used_in": [],
       "qty": {},
       "vendor": false
+    },
+    {
+      "id": 13457,
+      "name": "Greater Fire Protection Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 13456,
+      "name": "Greater Frost Protection Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 13461,
+      "name": "Greater Arcane Protection Potion",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
     }
   ],
   "recipes": {

@@ -168,7 +168,10 @@
         "Elixir of Greater Fortitude",
         "Greater Cleric's Elixir",
         "Greater Mageblood Elixir",
-        "Elixir of Greater Spirit"
+        "Elixir of Greater Spirit",
+        "Greater Fire Protection Potion",
+        "Greater Frost Protection Potion",
+        "Greater Arcane Protection Potion"
       ],
       "qty": {
         "Elixir of Shadow Power": 1,
@@ -183,7 +186,10 @@
         "Elixir of Greater Fortitude": 1,
         "Greater Cleric's Elixir": 1,
         "Greater Mageblood Elixir": 1,
-        "Elixir of Greater Spirit": 1
+        "Elixir of Greater Spirit": 1,
+        "Greater Fire Protection Potion": 1,
+        "Greater Frost Protection Potion": 1,
+        "Greater Arcane Protection Potion": 1
       },
       "vendor": true,
       "vendor_price": 500,
@@ -777,14 +783,20 @@
         "Elixir of Wicked Regeneration",
         "Major Spellblasting Potion",
         "Elixir of the Owl",
-        "Major Mender's Potion"
+        "Major Mender's Potion",
+        "Greater Fire Protection Potion",
+        "Greater Frost Protection Potion",
+        "Greater Arcane Protection Potion"
       ],
       "qty": {
         "Greater Nature Protection Potion": 1,
         "Elixir of Wicked Regeneration": 2,
         "Major Spellblasting Potion": 2,
         "Elixir of the Owl": 4,
-        "Major Mender's Potion": 3
+        "Major Mender's Potion": 3,
+        "Greater Fire Protection Potion": 1,
+        "Greater Frost Protection Potion": 1,
+        "Greater Arcane Protection Potion": 1
       },
       "vendor": false,
       "herbalism_skill": 270,
@@ -1274,6 +1286,42 @@
       "role": "crafted",
       "used_in": [],
       "qty": {},
+      "vendor": false
+    },
+    {
+      "id": 7068,
+      "name": "Elemental Fire",
+      "role": "reagent",
+      "used_in": [
+        "Greater Fire Protection Potion"
+      ],
+      "qty": {
+        "Greater Fire Protection Potion": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 7070,
+      "name": "Elemental Water",
+      "role": "reagent",
+      "used_in": [
+        "Greater Frost Protection Potion"
+      ],
+      "qty": {
+        "Greater Frost Protection Potion": 1
+      },
+      "vendor": false
+    },
+    {
+      "id": 11176,
+      "name": "Dream Dust",
+      "role": "reagent",
+      "used_in": [
+        "Greater Arcane Protection Potion"
+      ],
+      "qty": {
+        "Greater Arcane Protection Potion": 1
+      },
       "vendor": false
     }
   ],
@@ -2055,6 +2103,75 @@
           "id": 8831,
           "name": "Purple Lotus",
           "qty": 2
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Greater Fire Protection Potion": {
+      "id": 13457,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 7068,
+          "name": "Elemental Fire",
+          "qty": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Greater Frost Protection Potion": {
+      "id": 13456,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 7070,
+          "name": "Elemental Water",
+          "qty": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 1
+        },
+        {
+          "id": 8925,
+          "name": "Crystal Vial",
+          "qty": 1
+        }
+      ],
+      "profession": "alchemy",
+      "cast_time_seconds": 3
+    },
+    "Greater Arcane Protection Potion": {
+      "id": 13461,
+      "makes": 1,
+      "reagents": [
+        {
+          "id": 11176,
+          "name": "Dream Dust",
+          "qty": 1
+        },
+        {
+          "id": 13463,
+          "name": "Dreamfoil",
+          "qty": 1
         },
         {
           "id": 8925,

@@ -22,7 +22,8 @@ structure and deals were checked), so every "current price" is the capped
 min buyout: min(max(minBuyout, 0.7 * 7-day median of stored minBuyout),
 current listing median). An item is thin when under 20 units, or under
 3 hours of estimated sales (settings.thin_hours_of_sales), are listed;
-thin prices stay out of profit math, buy signals and alerts.
+thin crafts still show profit tagged thin; thin items stay out of buy signals
+and alerts.
 data.json carries a status block (observed_at, built_at, stale, reason).
 
 Writes docs/index.html and docs/data.json, plus run.json and alerts.json
@@ -427,7 +428,7 @@ def margins(
             if item_thin(int(reagent["id"]), priced, current):
                 thin_parts.append(thin_label(int(reagent["id"]), reagent["name"], priced, current))
         thin = bool(thin_parts)
-        margin_craft = None if thin or sell is None or cost is None else profit_per_craft(sell, yld, cost, settings)
+        margin_craft = None if sell is None or cost is None else profit_per_craft(sell, yld, cost, settings)
         margin_item = None if margin_craft is None or yld == 0 else margin_craft / as_fraction(yld)
         buff_raw = recipe.get("buff")
         buff = str(buff_raw).strip() if buff_raw is not None and str(buff_raw).strip() else None
@@ -1220,13 +1221,14 @@ def print_margins(rows: list[dict], settings: dict) -> None:
             if row["unlisted"]:
                 print(f"  {row['name']}: n/a (unlisted this snapshot), mats {copper(row['reagent_cost'])}")
                 continue
+            tag = " [thin]" if row.get("thin") else ""
             line = (
                 f"  {row['name']}: sell {copper(row['min_buyout'])}, "
                 f"mats {copper(row['reagent_cost'])}, "
                 f"yield {row['expected_yield']:g}, "
                 f"margin/craft {copper(row['margin_per_craft'])}, "
                 f"margin/item {copper(row['margin_per_item'])} "
-                f"(after {cut*100:g}% ah cut)"
+                f"(after {cut*100:g}% ah cut){tag}"
             )
             print(line)
 
@@ -1240,12 +1242,13 @@ def print_margins(rows: list[dict], settings: dict) -> None:
     )
     for row in ranked:
         cast = format_duration(row["cast_time_seconds"])
+        tag = " [thin]" if row.get("thin") else ""
         if row["cooldown_seconds"]:
             print(
                 f"  {row['name']}: cast {cast}, "
                 f"{format_duration(row['cooldown_seconds'])} cooldown, "
                 f"profit/cd {copper(row['profit_per_cooldown'])} "
-                f"(not scored as a {batch}-craft batch)"
+                f"(not scored as a {batch}-craft batch){tag}"
             )
             continue
         if row["unlisted"] or row["gold_per_hour"] is None:
@@ -1255,7 +1258,7 @@ def print_margins(rows: list[dict], settings: dict) -> None:
             f"  {row['name']}: cast {cast}, "
             f"batch time {format_duration(row['batch_time_seconds'])}, "
             f"batch profit {copper(row['batch_profit'])}, "
-            f"g/hr {copper(row['gold_per_hour'])}"
+            f"g/hr {copper(row['gold_per_hour'])}{tag}"
         )
 
 
@@ -1585,9 +1588,6 @@ def build_dashboard(
             "price_thin": bool(entry.get("output_thin")),
             "thin_note": entry.get("thin_note") or "",
         }
-        if entry.get("thin"):
-            rec["gold_per_hour"] = {"copper": None, "text": "thin", "tone": ""}
-            rec["profit_per_item"] = {"copper": None, "text": "thin", "tone": ""}
         if entry.get("buff"):
             rec["buff"] = entry["buff"]
         gold_rows.append(rec)
@@ -1677,8 +1677,8 @@ def build_dashboard(
                 "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
-                "margin_craft": tone_money(entry["margin_per_craft"]) if not entry.get("thin") else {"copper": None, "text": "thin", "tone": ""},
-                "margin_item": tone_money(entry["margin_per_item"]) if not entry.get("thin") else {"copper": None, "text": "thin", "tone": ""},
+                "margin_craft": tone_money(entry["margin_per_craft"]),
+                "margin_item": tone_money(entry["margin_per_item"]),
                 "thin": bool(entry.get("thin")),
                 "price_thin": bool(entry.get("output_thin")),
                 "thin_note": entry.get("thin_note") or "",
@@ -1696,7 +1696,7 @@ def build_dashboard(
                 "listed": rec_listed,
                 "sales": rec_sales,
                 "sales_7d": rec_sales_7d,
-                "margin_craft": tone_money(entry["margin_per_craft"]) if not entry.get("thin") else {"copper": None, "text": "thin", "tone": ""},
+                "margin_craft": tone_money(entry["margin_per_craft"]),
                 "thin": bool(entry.get("thin")),
                 "price_thin": bool(entry.get("output_thin")),
                 "thin_note": entry.get("thin_note") or "",
@@ -1839,7 +1839,7 @@ def build_dashboard(
         thin_named = [row["name"].lower() for row in scored if 0 <= row["sort"] < 20000]
         thin_crafts = [row["name"].lower() for row in gold_rows if row.get("thin")]
         if thin_crafts:
-            follow.append(f"{len(thin_crafts)} craft{'s' if len(thin_crafts) != 1 else ''} show thin instead of a profit because the output or a reagent has under 3 hours of sales listed.")
+            follow.append(f"{len(thin_crafts)} craft{'s are' if len(thin_crafts) != 1 else ' is'} tagged thin because the output or an ah-bought reagent has under 20 units or under 3 hours of sales listed.")
         if thin_named:
             follow.append(f"{thin_named[-1]} is a slim profit at these prices.")
         gold_body = " ".join(follow) if follow else "losing crafts show a negative rate."

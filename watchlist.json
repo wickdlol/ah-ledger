@@ -1243,6 +1243,14 @@
       "used_in": [],
       "qty": {},
       "vendor": false
+    },
+    {
+      "id": 13447,
+      "name": "Elixir of the Sages",
+      "role": "crafted",
+      "used_in": [],
+      "qty": {},
+      "vendor": false
     }
   ],
   "recipes": {
